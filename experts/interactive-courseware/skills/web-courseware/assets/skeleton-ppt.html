@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>【课件标题】· 网页版PPT</title>
+<style>
+  /* ============================================================
+     PPT 播放模式骨架（网页版PPT · 讲评/放映用）
+     · 左侧缩略图边栏 + 1600×900 固定舞台 + 16:9 自适应缩放
+     · 键盘翻页（空格/←→/F 全屏/A 显示答案）；点屏幕左半页上一页、右半页下一页
+     · 右下角悬浮图标工具组：字号三档（--fzm） / 画笔 / 边栏 / 全屏
+     · 画笔批注（drawBtn / drawPad，按页保留笔迹）
+     · 填空题数字键盘（numkeyboard.js，缺失自动降级）
+     · 课堂小结前必带分层练习页（选择 1~3 题 / 填空 1~2 题 / 解答 1~2 题）
+     · 任务设计 / 活动设计页（data-kind="task"）：任务要求卡片 + 1~4 分钟环形倒计时
+       （[data-cd] 区域，data-default 设初始分钟数，预设 1/2/3/4 分，▶ 开始 / ⏸ 暂停 / ↺ 重置）
+     · 公式：扫描图 → LaTeX → scripts/tex2mathml.mjs 预渲染 MathML
+       → 粘进 const MATH，正文 {{m:id}} 原位显示（与经典骨架同一链路）
+     ============================================================ */
+  :root{
+    --ink:#14212B; --ink2:#31434F; --muted:#647E8D;
+    --orange:#EA580C; --orange-l:#FDBA74; --blue:#0EA5E9;
+    --line:#E3EBF1; --deep:#0E5A78; --ok:#15803D; --okbg:#ECFDF3;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#0F0C09;
+    font-family:'PingFang SC','Microsoft YaHei','Hiragino Sans GB',system-ui,sans-serif}
+  #app{display:flex;height:100vh}
+
+  /* ================= 左侧缩略图边栏（真实迷你渲染） ================= */
+  #sidebar{width:252px;flex:none;background:linear-gradient(180deg,#FAFBFC,#F1F4F7);
+    border-right:1px solid #DCE4EC;display:flex;flex-direction:column;transition:margin-left .25s ease}
+  #sidebar.hide{margin-left:-252px}
+  .sb-head{padding:14px 16px 10px;border-bottom:1px solid #DCE4EC}
+  .sb-head .t1{font-size:14px;font-weight:800;color:#1F2E3D;letter-spacing:.5px}
+  .sb-head .t2{font-size:10.5px;color:#7A8C9B;margin-top:3px}
+  #thumbs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+  #thumbs::-webkit-scrollbar{width:8px}
+  #thumbs::-webkit-scrollbar-thumb{background:#C4CFDA;border-radius:4px}
+  .thumb{position:relative;height:126px;border-radius:8px;overflow:hidden;cursor:pointer;
+    border:2px solid #E4EAF0;background:#fff;flex:none;transition:.15s;
+    box-shadow:0 1px 3px rgba(31,46,61,.10)}
+  .thumb:hover{border-color:#9DB8CC}
+  .thumb.cur{border-color:var(--orange);box-shadow:0 0 0 2px rgba(234,88,12,.30)}
+  .thumb .inner{position:absolute;top:0;left:0;width:1600px;height:900px;
+    transform:scale(0.145);transform-origin:top left;pointer-events:none}
+  .thumb .no{position:absolute;bottom:3px;right:5px;font-size:10.5px;font-weight:800;color:#fff;
+    background:rgba(31,46,61,.62);border-radius:4px;padding:1px 6px;z-index:6}
+  .sb-foot{padding:10px 14px;border-top:1px solid #DCE4EC;font-size:10.5px;color:#7A8C9B;line-height:1.8}
+
+  /* ================= 右侧：舞台区 ================= */
+  #main{flex:1;display:flex;flex-direction:column;min-width:0;
+    background:linear-gradient(rgba(9,12,20,.10), rgba(6,9,15,.28)), #0B0F17}
+  #topbar{height:52px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;
+    background:rgba(13,16,26,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border-bottom:1px solid rgba(255,255,255,.07);color:#F5E9DA}
+  #topbar .tt{font-size:14.5px;font-weight:800;letter-spacing:.5px}
+  #topbar .sp{flex:1}
+  .p-btn{
+    border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);border-radius:8px;
+    padding:7px 14px;font-family:inherit;font-size:12.5px;font-weight:800;color:#F0E4D0;
+    cursor:pointer;transition:.16s;text-decoration:none;display:inline-block;
+  }
+  .p-btn:hover{background:rgba(253,186,116,.18);border-color:var(--orange-l);color:#FDBA74}
+
+  /* ---------- 右下角悬浮图标工具组（字号 / 画笔 / 边栏 / 全屏） ---------- */
+  .fab-bar{position:fixed;right:18px;bottom:72px;z-index:500;display:flex;flex-direction:column;gap:10px}
+  .fab-btn{position:relative;width:46px;height:46px;border:1px solid rgba(255,255,255,.16);border-radius:12px;
+    background:rgba(20,16,12,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    color:#F0E4D0;font-size:21px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    padding:0;transition:.16s;font-family:inherit;box-shadow:0 4px 14px rgba(0,0,0,.30)}
+  .fab-btn:hover{background:rgba(253,186,116,.22);border-color:var(--orange-l);color:#FDBA74}
+  .fab-btn.on{background:var(--orange);border-color:var(--orange);color:#fff}
+  .fab-btn.on:hover{background:#C2410C;color:#fff}
+  .fab-btn .ic{font-style:normal;line-height:1;pointer-events:none}
+  .fab-btn .badge{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;
+    background:var(--blue);box-shadow:0 0 0 2px rgba(255,255,255,.85);pointer-events:none}
+  /* 画笔打开时画布盖住界面，图标组让位给画笔工具条 */
+  body.dp-open .fab-bar{display:none}
+  /* ---------- 选中文本就地修改 ---------- */
+  #editHint{position:fixed;z-index:600;display:inline-flex;align-items:center;gap:6px;
+    padding:8px 16px;border:none;border-radius:999px;background:var(--orange);color:#fff;
+    font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;
+    box-shadow:0 6px 20px rgba(234,88,12,.4);transition:.15s}
+  #editHint[hidden]{display:none}   /* 覆盖 display:inline-flex，未选中文本时真正隐藏 */
+  #editHint:hover{background:#C2410C;transform:translateY(-1px)}
+  #editLayer{position:fixed;inset:0;z-index:650;background:rgba(10,14,22,.62);
+    display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+  #editLayer[hidden]{display:none}
+  .e-box{width:min(640px,90vw);background:#fff;border-radius:16px;padding:22px 24px;
+    box-shadow:0 24px 80px rgba(0,0,0,.4)}
+  .e-box .e-t{font-size:16px;font-weight:900;color:var(--ink);margin-bottom:12px}
+  .e-box textarea{width:100%;box-sizing:border-box;min-height:120px;resize:vertical;
+    border:2px solid var(--line);border-radius:10px;padding:12px 14px;font-family:inherit;
+    font-size:17px;line-height:1.6;color:var(--ink);outline:none}
+  .e-box textarea:focus{border-color:var(--orange);box-shadow:0 0 0 4px rgba(234,88,12,.14)}
+  .e-box .e-tip{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.5}
+  .e-box .e-btns{display:flex;gap:12px;justify-content:flex-end;margin-top:14px}
+  .e-box .e-btns button{border:none;border-radius:10px;padding:10px 22px;font-family:inherit;
+    font-size:15px;font-weight:800;cursor:pointer;transition:.15s}
+  .e-box .e-ok{background:var(--orange);color:#fff}
+  .e-box .e-ok:hover{background:#C2410C}
+  .e-box .e-no{background:#EEF3F7;color:#51667A}
+  .e-box .e-no:hover{background:#E2EBF2}
+  /* 题干内嵌「显示答案」按钮：紧跟题干「（　）」，橙色胶囊醒目 */
+  .s-ansbtn{display:inline-flex;align-items:center;vertical-align:middle;margin-left:16px;
+    padding:7px 20px;border:none;border-radius:999px;background:var(--orange);color:#fff;
+    font-family:inherit;font-size:20px;font-weight:800;line-height:1.3;cursor:pointer;
+    transition:.16s;box-shadow:0 3px 12px rgba(234,88,12,.32);white-space:nowrap}
+  .s-ansbtn:hover{background:#C2410C;transform:translateY(-1px)}
+  .slide.ans .s-ansbtn,
+  .q-group.done .s-ansbtn{background:#EEF3F7;color:#51667A;box-shadow:none;border:1px solid #D5DEE7;
+    font-size:17px;padding:5px 16px;margin-left:12px}
+  .slide.ans .s-ansbtn:hover,
+  .q-group.done .s-ansbtn:hover{background:#E2EBF2}
+  /* 缩略图内题图不拦截鼠标；舞台题图可点击放大 */
+  .thumb img[data-im]{pointer-events:none}
+  #stage .slide img[data-im]{pointer-events:auto;cursor:zoom-in}
+  #stage .slide img[data-im]:hover{box-shadow:0 0 0 3px rgba(14,165,233,.55)}
+  .slide .p-btn{position:relative;z-index:5}
+
+  #viewport{flex:1;position:relative;min-height:0;overflow:hidden;
+    background:radial-gradient(85% 75% at 50% 32%, rgba(16,22,36,.05) 0%, rgba(5,8,14,.30) 100%)}
+
+  #stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center center;
+    transform:translate(-50%,-50%);
+    background:#FFFFFF;
+    border-radius:12px;box-shadow:0 26px 80px rgba(0,0,0,.55);overflow:hidden;--fzm:1}
+
+  /* ---------- 幻灯片 ---------- */
+  .slide{position:absolute;inset:0;padding:56px 72px 84px;display:none;flex-direction:column;overflow:auto}
+  .slide.on{display:flex}
+  #stage[data-dir="next"] .slide.on{animation:inNext .34s cubic-bezier(.25,.7,.3,1)}
+  #stage[data-dir="prev"] .slide.on{animation:inPrev .34s cubic-bezier(.25,.7,.3,1)}
+  @keyframes inNext{from{opacity:0;transform:translateX(64px)}to{opacity:1;transform:none}}
+  @keyframes inPrev{from{opacity:0;transform:translateX(-64px)}to{opacity:1;transform:none}}
+  #stage[data-dir="next"] .slide.on .s-abox{animation:rise .3s ease}
+  @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  .slide-body{display:flex;flex-direction:column;height:100%;min-height:0;flex:1}
+  .s-head{display:flex;align-items:center;gap:16px;margin-bottom:20px;flex:none}
+  .s-no{font-size:48px;font-weight:900;color:var(--orange);line-height:1;font-variant-numeric:tabular-nums}
+  .s-tag{font-size:24px;font-weight:800;color:#fff;background:var(--deep);padding:5px 14px;border-radius:8px;letter-spacing:1px}
+  .s-recap{margin-left:auto;max-width:640px;font-size:24px;line-height:1.6;color:var(--muted);
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+    border-left:3px solid var(--line);padding-left:12px}
+  .s-hint{margin-top:auto;font-size:24px;color:var(--muted);text-align:right;flex:none;padding-top:12px}
+
+  .s-flex{display:flex;gap:36px;flex:1;min-height:0}
+  .s-main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .s-side{flex:none;width:560px;display:flex;flex-direction:column;gap:14px;justify-content:center}
+  .s-side img{max-width:100%;max-height:620px;object-fit:contain;border:1px solid var(--line);
+    border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(14,90,120,.08)}
+  .s-imgs{flex:1;min-height:0;display:flex;gap:20px;align-items:center;justify-content:center;flex-wrap:wrap}
+  .s-imgs img{max-height:520px;max-width:72%;object-fit:contain;border:1px solid var(--line);
+    border-radius:12px;background:#fff;box-shadow:0 10px 28px rgba(14,90,120,.10)}
+  .s-imgs.pair{flex-wrap:nowrap;gap:26px}
+  .s-imgs.pair img{max-width:47%;max-height:460px;flex:0 1 auto}
+
+  /* ---------- 正文文字：全部走 calc(px × var(--fzm))，字号按钮改 --fzm 即整体缩放 ---------- */
+  .s-mat{font-size:calc(26px * var(--fzm,1));line-height:1.85;color:var(--ink2);white-space:pre-wrap;
+    background:#F6FAFC;border-left:5px solid var(--orange-l);
+    border-radius:0 12px 12px 0;padding:18px 24px;margin-bottom:calc(22px * var(--fzm,1))}
+  .s-stem{font-size:calc(40px * var(--fzm,1));font-weight:800;line-height:1.55;margin-bottom:calc(26px * var(--fzm,1));white-space:pre-wrap}
+  .s-sub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(14px * var(--fzm,1)) 24px;margin:-8px 0 calc(26px * var(--fzm,1))}
+  .s-sub i{display:flex;gap:12px;align-items:flex-start;font-size:calc(27px * var(--fzm,1));font-weight:700;
+    line-height:1.42;color:var(--ink2);font-style:normal}
+  .s-sub i b{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;
+    background:var(--orange-l);color:#7C2D12;font-size:21px;font-weight:900;margin-top:1px}
+  .s-sub i span{min-width:0}
+  .s-opts{display:grid;gap:calc(14px * var(--fzm,1))}
+  .s-opt{
+    display:flex;gap:18px;align-items:flex-start;font-size:calc(31px * var(--fzm,1));line-height:1.55;color:var(--ink2);
+    background:#fff;border:2px solid var(--line);border-radius:12px;padding:14px 22px;transition:.25s;position:relative;
+    cursor:pointer;user-select:none;-webkit-user-select:none;
+  }
+  .s-opt .ok{flex:none;width:44px;height:44px;border-radius:10px;display:grid;place-items:center;
+    font-size:23px;font-weight:900;color:var(--muted);background:#F1F5F9;margin-top:2px;transition:.25s}
+  .s-opt .tick{display:none;position:absolute;right:20px;top:50%;transform:translateY(-50%);
+    font-weight:900;color:var(--ok);font-size:22px}
+  .s-opt:hover{border-color:var(--orange-l);background:#FFFBF5}
+  .s-opt.sel{border-color:var(--orange);background:#FFF7ED;box-shadow:0 0 0 4px rgba(234,88,12,.12)}
+  .s-opt.right{background:var(--okbg);border-color:rgba(21,128,61,.45);color:#14532D}
+  .s-opt.right .ok{background:var(--ok);color:#fff}
+  .s-opt.right .tick{display:block}
+  .s-opt.wrong{background:#FEF2F2;border-color:#DC2626;color:#B91C1C;animation:optshake .35s ease}
+  .s-opt.wrong .ok{background:#DC2626;color:#fff}
+  @keyframes optshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .slide.ans .s-opt[data-k].correct,
+  .q-group.done .s-opt[data-k].correct{background:var(--okbg);border-color:rgba(21,128,61,.45);color:#14532D}
+  .slide.ans .s-opt[data-k].correct .ok,
+  .q-group.done .s-opt[data-k].correct .ok{background:var(--ok);color:#fff}
+  .slide.ans .s-opt[data-k].correct .tick,
+  .q-group.done .s-opt[data-k].correct .tick{display:block}
+
+  .s-abox{display:none;margin-top:14px;flex:1;min-height:0}
+  .slide.ans .s-abox{display:block}
+  .q-group.done .s-abox{display:block}
+  .slide.ans .s-main{overflow:auto;padding-right:6px}
+  .s-ans{
+    background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 22px;
+    box-shadow:0 8px 24px rgba(14,90,120,.08);display:flex;gap:16px;align-items:flex-start;
+  }
+  .sa-l{flex:none;font-size:16px;font-weight:800;color:var(--ok);letter-spacing:2px;margin-top:8px}
+  .sa-v{flex:none;font-size:44px;font-weight:900;color:var(--ok);line-height:1.1}
+  .sa-e{font-size:calc(23px * var(--fzm,1));line-height:1.8;color:var(--ink2);max-height:170px;overflow:auto}
+  .sa-e b{color:var(--orange)}
+  .sa-a{font-size:calc(26px * var(--fzm,1));line-height:1.85;color:var(--ink2);background:#fff;border:1px solid var(--line);
+    border-radius:14px;padding:16px 22px;box-shadow:0 8px 24px rgba(14,90,120,.08);
+    max-height:360px;overflow:auto;white-space:pre-wrap}
+  .sa-a b{color:var(--orange)}
+  .s-steps{margin-top:14px;display:grid;gap:10px}
+  .ss-t{font-size:16px;font-weight:800;color:var(--orange);letter-spacing:1px}
+  .ss-i{font-size:calc(19px * var(--fzm,1));line-height:1.75;color:var(--ink2);background:#F8FBFD;
+    border:1px solid #E6EFF4;border-left:4px solid var(--orange-l);border-radius:0 10px 10px 0;padding:10px 16px}
+  .ss-i b{color:var(--orange)}
+
+  /* ---------- 填空互动（数字键盘） ---------- */
+  .s-fillrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:8px}
+  .ansinput{
+    width:calc(200px * var(--fzm,1));padding:12px 16px;border:3px solid var(--line);border-radius:14px;
+    font-family:inherit;font-size:calc(36px * var(--fzm,1));font-weight:800;color:var(--ink);
+    text-align:center;outline:none;background:#F6FAFC;transition:.16s;
+  }
+  .ansinput:focus{border-color:var(--orange);background:#fff;box-shadow:0 0 0 5px rgba(234,88,12,.14)}
+  .ansinput:disabled{background:#F0F4F7;color:#647E8D}
+  .ansinput.right{border-color:var(--ok);background:var(--okbg);color:#14532D}
+  .ansinput.wrong{border-color:#DC2626;background:#FEF2F2;color:#B91C1C}
+  .unitlabel{font-size:calc(34px * var(--fzm,1));font-weight:800;color:var(--ink2)}
+  .s-check{border:none;border-radius:999px;background:var(--orange);color:#fff;cursor:pointer;
+    font-family:inherit;font-size:calc(26px * var(--fzm,1));font-weight:800;padding:12px 32px;
+    box-shadow:0 3px 12px rgba(234,88,12,.32);transition:.16s}
+  .s-check:hover{background:#C2410C}
+  .s-check:disabled{background:#CBD5E1;box-shadow:none;cursor:default}
+  .s-fb{font-size:calc(24px * var(--fzm,1));font-weight:700;line-height:1.7;margin-top:12px;min-height:1.2em}
+  .s-fb.ok{color:var(--ok)}
+  .s-fb.no{color:#B91C1C}
+
+  /* ---------- 分层练习页（课堂小结前，选择/填空/解答多题同页） ---------- */
+  .s-level{flex:none;font-size:16px;font-weight:800;padding:4px 12px;border-radius:999px;
+    background:#EEF6FB;color:var(--deep);border:1px solid #CFE3EE;letter-spacing:.5px}
+  .s-level.l2{background:#FFF7ED;color:#9A3412;border-color:#FED7AA}
+  .s-level.l3{background:#F5F3FF;color:#5B21B6;border-color:#DDD6FE}
+  .slide.practice .s-head{margin-bottom:calc(12px * var(--fzm,1))}
+  .slide.practice .s-main{gap:0;overflow:auto;padding-right:4px}
+  .q-group + .q-group{padding-top:calc(10px * var(--fzm,1));margin-top:calc(10px * var(--fzm,1));
+    border-top:2px dashed var(--line)}
+  .q-group .s-stem{font-size:calc(28px * var(--fzm,1));margin-bottom:calc(8px * var(--fzm,1));line-height:1.5}
+  .q-group .s-opts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .q-group .s-opt{font-size:calc(23px * var(--fzm,1));padding:7px 14px;gap:10px;line-height:1.4}
+  .q-group .s-opt .ok{width:32px;height:32px;font-size:17px;border-radius:8px;margin-top:0}
+  .q-group .s-fillrow{margin-top:0;gap:10px}
+  .q-group .ansinput{width:calc(170px * var(--fzm,1));padding:7px 12px;font-size:calc(28px * var(--fzm,1));border-width:2px}
+  .q-group .unitlabel{font-size:calc(26px * var(--fzm,1))}
+  .q-group .s-check{font-size:calc(20px * var(--fzm,1));padding:8px 20px}
+  .q-group .s-fb{font-size:calc(19px * var(--fzm,1));margin-top:4px;min-height:1.1em}
+  .slide.practice .s-abox{margin-top:6px}
+  .slide.practice .s-ans{padding:10px 16px}
+  .slide.practice .s-ans .sa-v{font-size:calc(30px * var(--fzm,1))}
+  .slide.practice .s-ans .sa-e{font-size:calc(19px * var(--fzm,1));max-height:none}
+  .slide.practice .s-steps{gap:6px;margin-top:6px}
+  .slide.practice .ss-i{font-size:calc(17px * var(--fzm,1));padding:6px 12px;line-height:1.6}
+
+  /* ---------- 图片占位符（IMGS 尚未注入该键时显示） ---------- */
+  .im-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    width:100%;height:100%;min-height:160px;border:2.5px dashed #B8C7D4;border-radius:14px;
+    background:#F6F9FB;color:#7A8C9B;text-align:center;line-height:1.6}
+  .im-ph .ic{font-size:34px}
+  .im-ph .tx{font-size:16px;font-weight:800}
+  .im-ph code{font-size:13px;color:#9AA9B6;background:#EDF2F6;border-radius:6px;padding:2px 10px}
+  .thumb .im-ph{min-height:0;border-width:1.5px;gap:2px}
+  .thumb .im-ph .ic{font-size:14px}
+  .thumb .im-ph .tx,.thumb .im-ph code{display:none}
+
+  /* ---------- 分步演示（图片与算式逐步对应，类似 PPT 动画） ---------- */
+  .demo{display:flex;flex-direction:column;gap:12px;height:100%;min-height:0}
+  .d-stage{position:relative;flex:1;min-height:0}
+  .d-step{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;
+    opacity:0;transform:translateY(16px) scale(.985);transition:.45s ease;pointer-events:none;visibility:hidden}
+  .d-step.on{opacity:1;transform:none;pointer-events:auto;visibility:visible}
+  .d-fig{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%}
+  .d-fig img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px;
+    box-shadow:0 10px 30px rgba(14,90,120,.14);cursor:zoom-in}
+  .d-fig .im-ph{max-width:70%}
+  /* 高亮框：定位在 .d-fig 内（百分比），圈出图中当前步骤对应的部分 */
+  .d-hl{position:absolute;border:3px dashed var(--orange);border-radius:12px;background:rgba(234,88,12,.14);
+    box-shadow:0 0 0 6px rgba(234,88,12,.12);animation:hlPulse 1.6s ease-in-out infinite;pointer-events:none}
+  @keyframes hlPulse{0%,100%{box-shadow:0 0 0 6px rgba(234,88,12,.12)}50%{box-shadow:0 0 0 12px rgba(234,88,12,.22)}}
+  .d-eq{flex:none;display:flex;align-items:center;gap:14px;background:#fff;border:1.5px solid var(--line);
+    border-radius:14px;padding:12px 22px;box-shadow:0 6px 18px rgba(14,90,120,.08);max-width:100%}
+  .d-eq .n{flex:none;font-size:16px;font-weight:900;color:#fff;background:var(--orange);border-radius:8px;
+    padding:4px 12px;letter-spacing:1px}
+  .d-eq .t{font-size:calc(27px * var(--fzm,1));font-weight:800;color:var(--ink);line-height:1.5}
+  .d-eq .t .math-inline math{vertical-align:middle}
+  .d-bar{flex:none;display:flex;align-items:center;gap:10px}
+  .d-btn{border:1.5px solid var(--line);background:#fff;color:var(--ink2);border-radius:10px;
+    font-family:inherit;font-size:17px;font-weight:800;padding:8px 18px;cursor:pointer;transition:.15s;white-space:nowrap}
+  .d-btn:hover{border-color:var(--orange);color:var(--orange);background:#FFF7ED}
+  .d-btn.play{background:var(--orange);border-color:var(--orange);color:#fff}
+  .d-btn.play:hover{background:#C2410C}
+  .d-btn:disabled{opacity:.4;cursor:default;transform:none}
+  .d-ind{font-size:17px;font-weight:900;color:var(--muted);font-variant-numeric:tabular-nums;min-width:64px;text-align:center}
+  .d-prog{flex:1;height:6px;background:#EDF2F6;border-radius:6px;overflow:hidden}
+  .d-progf{height:100%;width:0;background:linear-gradient(90deg,var(--orange-l),var(--orange));transition:width .35s}
+
+  /* ---------- 任务设计 / 活动设计（任务要求 + 环形倒计时 1~4 分钟） ---------- */
+  .task-wrap{display:flex;gap:30px;flex:1;min-height:0}
+  .task-main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .s-reqs{display:grid;gap:calc(14px * var(--fzm,1));flex:1;align-content:start;min-height:0}
+  .s-req{display:flex;gap:16px;align-items:flex-start;background:#F6FAFC;
+    border:1.5px solid var(--line);border-left:5px solid var(--orange-l);
+    border-radius:0 14px 14px 0;padding:calc(14px * var(--fzm,1)) 20px}
+  .s-req b{flex:none;min-width:104px;text-align:center;font-size:calc(25px * var(--fzm,1));font-weight:900;
+    color:#fff;background:var(--orange);border-radius:10px;padding:7px 12px;line-height:1.3}
+  .s-req span{font-size:calc(24px * var(--fzm,1));line-height:1.65;color:var(--ink2)}
+  .s-phases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(14px * var(--fzm,1));
+    flex:1;min-height:0;align-content:start}
+  .s-phase{background:#F6FAFC;border:1.5px solid var(--line);border-radius:14px;
+    padding:calc(14px * var(--fzm,1)) 20px}
+  .s-phase b{display:inline-block;font-size:calc(25px * var(--fzm,1));font-weight:900;
+    color:var(--deep);margin-bottom:calc(6px * var(--fzm,1))}
+  .s-phase span{display:block;font-size:calc(22px * var(--fzm,1));line-height:1.6;color:var(--ink2)}
+  .cd-panel{flex:none;width:460px;display:flex;flex-direction:column;background:#fff;
+    border:1.5px solid var(--line);border-radius:18px;padding:22px 24px;
+    box-shadow:0 10px 28px rgba(14,90,120,.10);align-items:center;justify-content:center;gap:16px}
+  .cd-ttl{font-size:22px;font-weight:900;color:var(--deep);letter-spacing:2px}
+  .cd{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
+  .cd-inline{flex-direction:row;justify-content:center;gap:24px;flex:none;
+    background:#F6FAFC;border:1.5px solid var(--line);border-radius:18px;padding:16px 24px;
+    margin-top:calc(16px * var(--fzm,1))}
+  .cd-clock{position:relative;width:210px;height:210px;flex:none}
+  .cd-inline .cd-clock{width:132px;height:132px}
+  .cd-clock svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+  .cd-ring-bg{fill:none;stroke:#E8EEF3;stroke-width:13}
+  .cd-ring{fill:none;stroke:var(--orange);stroke-width:13;stroke-linecap:round;
+    stroke-dasharray:628;stroke-dashoffset:0;transition:stroke-dashoffset .6s linear,stroke .3s}
+  .cd.run .cd-ring{stroke:var(--blue)}
+  .cd.done .cd-ring{stroke:#DC2626}
+  .cd-t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:54px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:2px}
+  .cd-inline .cd-t{font-size:34px}
+  .cd.done .cd-t{color:#DC2626;animation:cdFlash 1s step-end infinite}
+  @keyframes cdFlash{50%{opacity:.2}}
+  .cd-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .cd-btn{border:1.5px solid var(--line);background:#fff;color:var(--ink2);border-radius:10px;
+    font-family:inherit;font-size:17px;font-weight:800;padding:8px 16px;cursor:pointer;transition:.15s;white-space:nowrap}
+  .cd-btn:hover{border-color:var(--orange);color:var(--orange);background:#FFF7ED}
+  .cd-btn.pre.on{border-color:var(--orange);background:var(--orange);color:#fff}
+  .cd-btn.pre.on:hover{background:#C2410C}
+  .cd-btn.play{background:var(--orange);border-color:var(--orange);color:#fff}
+  .cd-btn.play:hover{background:#C2410C}
+  .cd-note{font-size:20px;color:var(--muted);text-align:center;line-height:1.5}
+  .cd-inline .cd-note{flex:none;max-width:280px}
+
+  /* ---------- 封面/结束页 ---------- */
+  .cover{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:26px}
+  .cover .k{font-size:20px;font-weight:800;letter-spacing:4px;color:var(--orange)}
+  .cover h1{font-size:calc(76px * var(--fzm,1));font-weight:900;letter-spacing:2px}
+  .cover h1 em{font-style:normal;color:var(--orange)}
+  .cover .sub{font-size:calc(21px * var(--fzm,1));line-height:2;color:var(--ink2)}
+  .cover .sub b{color:var(--orange)}
+  .vol{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+  .vol .vn{font-size:16px;font-weight:900;letter-spacing:3px;color:#fff;background:var(--deep);padding:6px 18px;border-radius:9px}
+  .vol h2{font-size:calc(58px * var(--fzm,1));font-weight:900;letter-spacing:6px}
+  .vol .vd{font-size:20px;color:var(--muted)}
+
+  /* ---------- 公式（MathML，生成期预渲染内嵌） ---------- */
+  .math-inline{display:inline-block;vertical-align:-0.18em;max-width:100%;}
+  .math-block{display:block;margin:10px auto;text-align:center;overflow-x:auto;max-width:100%;}
+  .math-block math{display:inline-block;}
+  .math-inline math,.math-block math{font-size:1.08em;}
+  math{font-family:"Cambria Math","Latin Modern Math","STIX Two Math","Times New Roman",serif;}
+  .s-opt .math-inline,.s-stem .math-inline{vertical-align:middle;}
+  .s-opt .math-inline math{font-size:1.16em;}
+  .math-missing{color:#b91c1c;background:#fef2f2;border:1px dashed #fca5a5;border-radius:6px;padding:0 5px;font-size:.85em;}
+
+  /* ---------- 底部控制条 ---------- */
+  #bar{height:56px;flex:none;display:flex;align-items:center;gap:14px;padding:0 22px;
+    background:rgba(13,16,26,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border-top:1px solid rgba(255,255,255,.07);color:#F0E4D0}
+  #ctr{font-size:14.5px;color:#C9B8A0;font-variant-numeric:tabular-nums;min-width:92px;text-align:center}
+  /* 底栏翻页按钮：图标显示（‹ ›） */
+  #bar .p-btn.nav-ic{width:46px;height:38px;padding:0;justify-content:center;font-size:24px;line-height:1;
+    display:inline-flex;align-items:center;border-radius:10px}
+  #bar .p-btn.nav-ic:disabled{opacity:.35;cursor:default;transform:none;background:rgba(255,255,255,.07);
+    border-color:rgba(255,255,255,.14);color:#F0E4D0}
+  #prog{flex:1;height:5px;background:#3E3228;border-radius:5px;overflow:hidden}
+  #progf{height:100%;width:0%;background:linear-gradient(90deg,var(--orange-l),var(--orange));transition:width .3s}
+
+  /* ---------- 题图放大弹层 ---------- */
+  #zlayer{position:fixed;inset:0;background:rgba(18,14,11,.92);display:none;z-index:70;
+    align-items:center;justify-content:center;cursor:zoom-out;flex-direction:column;gap:14px}
+  #zlayer.on{display:flex}
+  #zlayer img{max-width:96vw;max-height:88vh;object-fit:contain;background:#fff;border-radius:10px;
+    box-shadow:0 30px 90px rgba(0,0,0,.6);transform-origin:center center;transition:transform .12s ease}
+  #zlayer .zh{font-size:16px;font-weight:700;color:#D8C7AE;letter-spacing:1px}
+
+  /* ================= 画笔工具（讲解圈画 / 批注，触屏与鼠标通用） ================= */
+  #drawPad{position:fixed;inset:0;z-index:900;}
+  #drawPad[hidden]{display:none;}
+  #drawCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;background:transparent;}
+  .dp-bar{position:fixed;right:16px;bottom:16px;z-index:901;display:flex;align-items:center;gap:8px;
+    background:#fff;border:2px solid var(--line);border-radius:28px;padding:8px 14px;
+    box-shadow:0 6px 24px rgba(15,23,42,.18);user-select:none;-webkit-user-select:none;
+    max-width:calc(100vw - 32px);flex-wrap:wrap;justify-content:center;}
+  .dp-tool{width:44px;height:44px;border:2px solid var(--line);background:#fff;border-radius:12px;
+    font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    padding:0;transition:.15s;font-family:inherit;}
+  .dp-tool:hover{background:#F6FAFC;}
+  .dp-tool.on{border-color:var(--orange);background:#FFF7ED;box-shadow:inset 0 0 0 1px var(--orange);}
+  .dp-sep{width:2px;height:26px;background:var(--line);border-radius:2px;margin:0 2px;flex:0 0 auto;}
+  .dp-color{width:28px;height:28px;border-radius:50%;border:3px solid #fff;outline:2px solid #cbd5e1;
+    cursor:pointer;padding:0;background:var(--c);transition:.15s;flex:0 0 auto;}
+  .dp-color:hover{transform:scale(1.1);}
+  .dp-color.on{outline-color:var(--orange);transform:scale(1.18);}
+  .dp-size{width:38px;height:38px;border:2px solid var(--line);background:#fff;border-radius:10px;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:.15s;flex:0 0 auto;}
+  .dp-size:hover{background:#F6FAFC;}
+  .dp-size.on{border-color:var(--orange);background:#FFF7ED;}
+  .dp-size i{display:block;border-radius:50%;background:#334155;}
+  /* 数字键盘浮层不遮画笔工具条：两者互斥（画笔打开时点击不到输入框），键盘 z 低于画笔即可 */
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- ============ 左侧缩略图边栏 ============ -->
+  <aside id="sidebar">
+    <div class="sb-head">
+      <div class="t1">【课题简称】 · 网页版PPT</div>
+      <div class="t2">共 <span id="cnt">0</span> 页 · 点击缩略图跳转</div>
+    </div>
+    <div id="thumbs"></div>
+    <div class="sb-foot">
+      空格 / ←→ 翻页 · A 显示答案 · F 全屏放映<br>
+      ✏️ 画笔可随时圈画批注
+    </div>
+  </aside>
+
+  <!-- ============ 右侧舞台 ============ -->
+  <div id="main">
+    <div id="topbar">
+      <span class="tt">【课题 · 环节说明，如：三年级数学 · 练习讲评】</span>
+      <span class="sp"></span>
+    </div>
+    <div id="viewport"><div data-dir="next" id="stage">
+
+<!-- ============ 幻灯片 1 · 封面（data-label 显示在缩略图提示中） ============ -->
+<section class="slide" data-i="0" data-kind="cover" data-label="封面">
+  <div class="slide-body"><div class="cover">
+    <div class="k">【教材版本 · 年级 · 单元 · 课时】</div>
+    <h1>【课题主标题】<em>【副题】</em></h1>
+    <div class="sub">【课型，如：练习讲评课】　·　【班别 / 日期】<br>【一句话导入语，面向学生】</div>
+  </div></div>
+</section>
+
+<!-- ============ 幻灯片 2 · 讲解/知识回顾页（data-kind="mat"，可复制多份） ============ -->
+<section class="slide" data-i="1" data-kind="mat" data-label="【讲解页标签】">
+  <div class="slide-body">
+    <div class="s-head">
+      <div class="s-tag">【环节名，如：知识回顾】</div>
+      <div class="s-recap">【本页要点一句话提示（教师用），可留空删除】</div>
+    </div>
+    <div class="s-main">
+      <div class="s-mat">【知识点一：……】
+【知识点二：……】</div>
+      <div class="s-steps">
+        <div class="ss-t">【步骤标题，如：算理梳理】</div>
+        <div class="ss-i">【第一步：……】</div>
+        <div class="ss-i">【第二步：……】</div>
+      </div>
+    </div>
+    <div class="s-hint">【页脚提示，如：先想一想，再和同桌说一说 →】</div>
+  </div>
+</section>
+
+<!-- ============ 幻灯片 3 · 例题讲评（选择题，含「显示答案」） ============ -->
+<section class="slide" data-i="2" data-kind="q" data-label="【例1 · 题目简称】">
+  <div class="slide-body">
+    <div class="s-head">
+      <div class="s-no">【题号，如：1】</div>
+      <div class="s-tag">【题型，如：选择】</div>
+      <div class="s-recap">【错因 / 讲评提示，可留空删除】</div>
+    </div>
+    <div class="s-main">
+      <div class="s-stem">【题干 ……（　）<button type="button" class="s-ansbtn">✅ 显示答案</button>】</div>
+      <div class="s-opts">
+        <!-- 正确选项加 class="correct"（显示答案时绿色高亮打勾） -->
+        <div class="s-opt" data-k="A"><span class="ok">A</span>【选项 A 内容】<span class="tick">✔</span></div>
+        <div class="s-opt correct" data-k="B"><span class="ok">B</span>【选项 B 内容（正确项）】<span class="tick">✔</span></div>
+        <div class="s-opt" data-k="C"><span class="ok">C</span>【选项 C 内容】<span class="tick">✔</span></div>
+        <div class="s-opt" data-k="D"><span class="ok">D</span>【选项 D 内容】<span class="tick">✔</span></div>
+      </div>
+      <div class="s-abox">
+        <div class="s-ans"><span class="sa-l">答案</span><span class="sa-v">【B】</span>
+          <span class="sa-e">【解析：先……再……，所以选 B。】</span></div>
+        <div class="s-steps">
+          <div class="ss-t">【易错提醒标题】</div>
+          <div class="ss-i">【易错点：……】</div>
+        </div>
+      </div>
+    </div>
+    <div class="s-hint">【页脚提示】</div>
+  </div>
+</section>
+
+<!-- ============ 幻灯片 4 · 填空互动（数字键盘录入，可复制多份） ============
+     用法：input.data-ans 写正确答案；点「确认」即时判对错；
+     聚焦输入框自动弹出触屏数字键盘（numkeyboard.js），支持分数/平方根/对数等；
+     同页多个空时逐个填，每个空独立判分。 -->
+<section class="slide" data-i="3" data-kind="q" data-label="【填空 · 题目简称】">
+  <div class="slide-body">
+    <div class="s-head">
+      <div class="s-no">【题号，如：2】</div>
+      <div class="s-tag">【题型，如：填空】</div>
+      <div class="s-recap">【错因 / 讲评提示，可留空删除】</div>
+    </div>
+    <div class="s-main">
+      <div class="s-stem">【题干前半 ……】</div>
+      <div class="s-fillrow" data-fill>
+        <input class="ansinput" type="text" placeholder="填一填" data-ans="【正确答案】" aria-label="填空答案">
+        <span class="unitlabel">【单位，如：厘米；无单位则删除】</span>
+        <button type="button" class="s-check">确认</button>
+      </div>
+      <div class="s-fb" data-fb></div>
+      <div class="s-abox">
+        <div class="s-steps">
+          <div class="ss-t">【讲解标题，如：思路点拨】</div>
+          <div class="ss-i">【解题步骤一：……】</div>
+          <div class="ss-i">【解题步骤二：……】</div>
+        </div>
+      </div>
+    </div>
+    <div class="s-hint">【页脚提示，如：点输入框弹出键盘，写完点「确认」→】</div>
+  </div>
+</section>
+
+<!-- ============ 幻灯片 5 · 题图讲评（图片从 IMGS 字典注入，点击可放大） ============ -->
+<section class="slide" data-i="4" data-kind="q" data-label="【题图 · 题目简称】">
+  <div class="slide-body">
+    <div class="s-head">
+      <div class="s-no">【题号，如：3】</div>
+      <div class="s-tag">【题型】</div>
+      <div class="s-recap">【错因 / 讲评提示】</div>
+    </div>
+    <div class="s-flex">
+      <div class="s-main">
+        <div class="s-stem">【题干 ……<button type="button" class="s-ansbtn">✅ 显示答案</button>】</div>
+        <div class="s-abox">
+          <div class="s-ans"><span class="sa-l">答案</span><span class="sa-v">【答案值】</span>
+            <span class="sa-e">【解析文字】</span></div>
+        </div>
+        <div class="s-hint">【页脚提示】</div>
+      </div>
+      <div class="s-side">
+        <!-- data-im 的值对应底部 IMGS 字典里的键；也可直接 <img src="data:..."> -->
+        <img data-im="【图片键名】" alt="题图">
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 幻灯片 6 · 分步演示（图片与算式逐步对应，类似 PPT 动画） ============
+     每步一个 .d-step：内含本步图（.d-fig，可共享同一张图配不同 .d-hl 高亮位置）+ 对应算式（.d-eq）。
+     ▶ 播放自动逐步推进（1.8s/步），‹ › 手动单步，↺ 重播；点击演示区也会前进。
+     图片用 data-im 占位，base64 后补进 IMGS 字典；不展示图时可删 .d-fig 只留算式。 -->
+<section class="slide" data-i="5" data-kind="q" data-label="分步演示 · 【算式简称】">
+  <div class="slide-body">
+    <div class="s-head">
+      <div class="s-tag">操作演示</div>
+      <div class="s-recap">【演示目标，如：看图理解 24×12 的每一步在图上的位置】</div>
+    </div>
+    <div class="s-main">
+      <div class="s-stem">【演示题干，如：结合图想一想：24×12 怎样一步一步算？】</div>
+
+      <div class="demo" data-demo>
+        <div class="d-stage">
+          <div class="d-step on">
+            <div class="d-fig">
+              <img data-im="demo1" alt="演示图">
+              <span class="d-hl" style="left:58%;top:52%;width:34%;height:26%"></span>
+            </div>
+            <div class="d-eq"><span class="n">第 1 步</span><span class="t">【先看个位：24×2=48】</span></div>
+          </div>
+          <div class="d-step">
+            <div class="d-fig">
+              <img data-im="demo1" alt="演示图">
+              <span class="d-hl" style="left:58%;top:22%;width:34%;height:26%"></span>
+            </div>
+            <div class="d-eq"><span class="n">第 2 步</span><span class="t">【再看十位：24×10=240】</span></div>
+          </div>
+          <div class="d-step">
+            <div class="d-fig">
+              <img data-im="demo1" alt="演示图">
+              <span class="d-hl" style="left:12%;top:36%;width:40%;height:34%"></span>
+            </div>
+            <div class="d-eq"><span class="n">第 3 步</span><span class="t">【合起来：48+240=288】</span></div>
+          </div>
+        </div>
+        <div class="d-bar">
+          <button type="button" class="d-btn" data-d="replay">↺ 重播</button>
+          <button type="button" class="d-btn" data-d="prev">‹</button>
+          <span class="d-ind">1 / 3</span>
+          <button type="button" class="d-btn" data-d="next">›</button>
+          <div class="d-prog"><div class="d-progf"></div></div>
+          <button type="button" class="d-btn play" data-d="play">▶ 播放</button>
+        </div>
+      </div>
+
+    </div>
+    <div class="s-hint">【页脚提示：点「播放」逐步演示，或点演示区一步步看 →】</div>
+  </div>
+</section>
+
+<!-- ============ 幻灯片 7 · 任务设计（任务要求 + 环形倒计时，可复制多份） ============
+     对应教学设计中的「学习任务」页：左侧列任务要求（说一说 / 画一画 / 算一算 / 查一查 等），
+     右侧为活动倒计时（1~4 分钟）：点分钟预设或 ▶ 开始，⏸ 暂停，↺ 重置；到时自动闪烁提醒。
+     data-default 为初始分钟数（1~4，小数如 1.5 也可），按任务建议时长修改。 -->
+<section class="slide task" data-i="6" data-kind="task" data-label="任务设计 · 【任务简称】">
+  <div class="slide-body">
+    <div class="s-head">
+      <div class="s-tag">任务设计</div>
+      <span class="s-level">【学习任务编号，如：学习任务3.1】</span>
+      <div class="s-recap">【设计意图一句话（教师用），可留空删除】</div>
+    </div>
+    <div class="task-wrap">
+      <div class="task-main">
+        <div class="s-stem">【任务标题：例题或任务描述（分数等公式用双花括号公式标记原位嵌入，如 m:f1）】</div>
+        <div class="s-reqs">
+          <div class="s-req"><b>说一说</b><span>【任务要求 1：……】</span></div>
+          <div class="s-req"><b>画一画</b><span>【任务要求 2：……】</span></div>
+          <div class="s-req"><b>算一算</b><span>【任务要求 3：……】</span></div>
+          <div class="s-req"><b>查一查</b><span>【任务要求 4：……】</span></div>
+        </div>
+      </div>
+      <div class="cd-panel">
+        <div class="cd-ttl">⏱ 任务时间</div>
+        <div class="cd" data-cd data-default="2">
+          <div class="cd-clock">
+            <svg viewBox="0 0 220 220" aria-hidden="true">
+              <circle class="cd-ring-bg" cx="110" cy="110" r="100"></circle>
+              <circle class="cd-ring" cx="110" cy="110" r="100"></circle>
+            </svg>
+            <span class="cd-t">02:00</span>
+          </div>
+          <div class="cd-btns">
+            <button type="button" class="cd-btn pre" data-sec="60">1分</button>
+            <button type="button" class="cd-btn pre on" data-sec="120">2分</button>
+            <button type="button" class="cd-btn pre" data-sec="180">3分</button>
+            <button type="button" class="cd-btn pre" data-sec="240">4分</button>
+            <button type="button" class="cd-btn play" data-cdact="toggle">▶ 开始</button>
+            <button type="button" class="cd-btn" data-cdact="reset">↺ 重置</button>
+          </div>
+          <div class="cd-note">【活动组织提示，如：先独立完成，再同桌交流】</div>
+        </div>
+      </div>
+    </div>
+    <div class="s-hint">【页脚提示，如：四步做完后举手示意 →】</div>
+  </div>
+</section>
+
+<!-- ============ 幻灯片 8 · 活动设计（活动流程 + 倒计时，可复制多份） ============
+     对应教学设计中的「任务实施 / 活动组织」页：四环节流程卡片 + 条形倒计时，
+     用于探究、交流等限时环节（1~4 分钟）。环节卡片可增删，条形倒计时时长改 data-default。 -->
+<section class="slide task" data-i="7" data-kind="task" data-label="活动设计 · 【活动简称】">
+  <div class="slide-body">
+    <div class="s-head">
+      <div class="s-tag">活动设计</div>
+      <span class="s-level">【活动名称，如：任务实施】</span>
+      <div class="s-recap">【活动目标 / 组织方式（教师用），可留空删除】</div>
+    </div>
+    <div class="s-main">
+      <div class="s-stem">【活动主题或驱动性问题】</div>
+      <div class="s-phases">
+        <div class="s-phase"><b>① 理解任务</b><span>【环节 1 做什么：……】</span></div>
+        <div class="s-phase"><b>② 自主探究</b><span>【环节 2 做什么：……】</span></div>
+        <div class="s-phase"><b>③ 交流展示</b><span>【环节 3 做什么：……】</span></div>
+        <div class="s-phase"><b>④ 检验反思</b><span>【环节 4 做什么：……】</span></div>
+      </div>
+      <div class="cd cd-inline" data-cd data-default="3">
+        <div class="cd-clock">
+          <svg viewBox="0 0 220 220" aria-hidden="true">
+            <circle class="cd-ring-bg" cx="110" cy="110" r="100"></circle>
+            <circle class="cd-ring" cx="110" cy="110" r="100"></circle>
+          </svg>
+          <span class="cd-t">03:00</span>
+        </div>
+        <div class="cd-btns">
+          <button type="button" class="cd-btn pre" data-sec="60">1分</button>
+          <button type="button" class="cd-btn pre" data-sec="120">2分</button>
+          <button type="button" class="cd-btn pre on" data-sec="180">3分</button>
+          <button type="button" class="cd-btn pre" data-sec="240">4分</button>
+          <button type="button" class="cd-btn play" data-cdact="toggle">▶ 开始</button>
+          <button type="button" class="cd-btn" data-cdact="reset">↺ 重置</button>
+        </div>
+        <div class="cd-note">【倒计时适用环节，如：② 自主探究计时】</div>
+      </div>
+    </div>
+    <div class="s-hint">【页脚提示：按 ①→④ 推进，探究环节开启倒计时 →】</div>
+  </div>
+</section>
+
+<!-- ============ 幻灯片 9 · 分层练习 A · 选择题（1~3 小题，基础→提高，可复制增删） ============
+     课堂小结之前必须有分层练习页：选择 1~3 题、填空 1~2 题、解答 1~2 题，覆盖基础/提高/拓展。
+     一页多题时每题放在独立的 .q-group 里；正确选项加 class="correct"；每题自己的「显示答案」按钮会同步整页展开。 -->
+<section class="slide practice" data-i="8" data-kind="q" data-label="分层练习 · 选择">
+  <div class="slide-body">
+    <div class="s-head">
+      <div class="s-tag">分层练习 · 选择</div>
+      <span class="s-level">基础</span>
+      <div class="s-recap">【本组练习目标 / 对应知识点，可留空删除】</div>
+    </div>
+    <div class="s-main">
+
+      <div class="q-group">
+        <div class="s-stem">【1】基础题题干 ……（　）<button type="button" class="s-ansbtn">✅ 显示答案</button></div>
+        <div class="s-opts">
+          <div class="s-opt correct" data-k="A"><span class="ok">A</span>【正确项】<span class="tick">✔</span></div>
+          <div class="s-opt" data-k="B"><span class="ok">B</span>【干扰项】<span class="tick">✔</span></div>
+          <div class="s-opt" data-k="C"><span class="ok">C</span>【干扰项】<span class="tick">✔</span></div>
+          <div class="s-opt" data-k="D"><span class="ok">D</span>【干扰项】<span class="tick">✔</span></div>
+        </div>
+        <div class="s-abox">
+          <div class="s-ans"><span class="sa-l">答案</span><span class="sa-v">【A】</span>
+            <span class="sa-e">【解析：……】</span></div>
+        </div>
+      </div>
+
+      <div class="q-group">
+        <div class="s-stem">【2】提高题题干 ……（　）<button type="button" class="s-ansbtn">✅ 显示答案</button></div>
+        <div class="s-opts">
+          <div class="s-opt" data-k="A"><span class="ok">A</span>【干扰项】<span class="tick">✔</span></div>
+          <div class="s-opt correct" data-k="B"><span class="ok">B</span>【正确项】<span class="tick">✔</span></div>
+          <div class="s-opt" data-k="C"><span class="ok">C</span>【干扰项】<span class="tick">✔</span></div>
+          <div class="s-opt" data-k="D"><span class="ok">D</span>【干扰项】<span class="tick">✔</span></div>
+        </div>
+        <div class="s-abox">
+          <div class="s-ans"><span class="sa-l">答案</span><span class="sa-v">【B】</span>
+            <span class="sa-e">【解析：……】</span></div>
+        </div>
+      </div>
+
+    </div>
+    <div class="s-hint">【页脚提示：先独立完成，再点「显示答案」对照 →】</div>
+  </div>
+</section>
+
+<!-- ============ 幻灯片 10 · 分层练习 B · 填空题（1~2 题，数字键盘判分，答错自动展开解析） ============ -->
+<section class="slide practice" data-i="9" data-kind="q" data-label="分层练习 · 填空">
+  <div class="slide-body">
+    <div class="s-head">
+      <div class="s-tag">分层练习 · 填空</div>
+      <span class="s-level l2">提高</span>
+      <div class="s-recap">【本组练习目标，可留空删除】</div>
+    </div>
+    <div class="s-main">
+
+      <div class="q-group">
+        <div class="s-stem">【3】基础填空题干 …… 应填（　）<button type="button" class="s-ansbtn">✅ 显示答案</button></div>
+        <div class="s-fillrow" data-fill>
+          <input class="ansinput" type="text" placeholder="填一填" data-ans="【正确答案】" aria-label="第3题答案">
+          <span class="unitlabel">【单位，无则删除】</span>
+          <button type="button" class="s-check">确认</button>
+        </div>
+        <div class="s-fb" data-fb></div>
+        <div class="s-abox">
+          <div class="s-steps">
+            <div class="ss-t">【思路点拨】</div>
+            <div class="ss-i">【解析一步：……】</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="q-group">
+        <div class="s-stem">【4】拓展填空题干 …… 应填（　）<button type="button" class="s-ansbtn">✅ 显示答案</button></div>
+        <div class="s-fillrow" data-fill>
+          <input class="ansinput" type="text" placeholder="填一填" data-ans="【正确答案】" aria-label="第4题答案">
+          <span class="unitlabel">【单位，无则删除】</span>
+          <button type="button" class="s-check">确认</button>
+        </div>
+        <div class="s-fb" data-fb></div>
+        <div class="s-abox">
+          <div class="s-steps">
+            <div class="ss-t">【思路点拨】</div>
+            <div class="ss-i">【解析一步：……】</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="s-hint">【页脚提示：点输入框弹出键盘，写完点「确认」→】</div>
+  </div>
+</section>
+
+<!-- ============ 幻灯片 11 · 分层练习 C · 解答题（1~2 题，完整解题过程放 s-abox） ============ -->
+<section class="slide practice" data-i="10" data-kind="q" data-label="分层练习 · 解答">
+  <div class="slide-body">
+    <div class="s-head">
+      <div class="s-tag">分层练习 · 解答</div>
+      <span class="s-level l3">拓展</span>
+      <div class="s-recap">【本组练习目标，可留空删除】</div>
+    </div>
+    <div class="s-main">
+
+      <div class="q-group">
+        <div class="s-stem">【5】【解答题题干：情境 + 问题（需要公式时在题干里插入公式引用）】
+【（1）……　（2）……】<button type="button" class="s-ansbtn">✅ 显示答案</button></div>
+        <div class="s-abox">
+          <div class="s-ans"><span class="sa-l">答案</span><span class="sa-v">【结果】</span>
+            <span class="sa-e">【关键数量关系一句话】</span></div>
+          <div class="s-steps">
+            <div class="ss-t">解题过程</div>
+            <div class="ss-i">【解：（1）列式 …… = ……（单位）】</div>
+            <div class="ss-i">【（2）列式 …… = ……（单位）】</div>
+            <div class="ss-i">【答：……】</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="s-hint">【页脚提示：先说思路，再点「显示答案」核对过程 →】</div>
+  </div>
+</section>
+
+<!-- ============ 幻灯片 12 · 课堂小结（最后一页，必须在分层练习之后） ============ -->
+<section class="slide" data-i="11" data-kind="cover" data-label="课堂小结">
+  <div class="slide-body"><div class="vol">
+    <div class="vn">课堂小结</div>
+    <h2>【结课语，如：今天的你真棒！】</h2>
+    <div class="vd">【知识要点回顾 / 课后作业 / 下节课预告一句话】</div>
+  </div></div>
+</section>
+
+    </div></div>
+    <div id="bar">
+      <button class="p-btn nav-ic" id="bPrev" title="上一页（← / PgUp）">‹</button>
+      <button class="p-btn nav-ic" id="bNext" title="下一页（→ / 空格）">›</button>
+      <span id="ctr">1 / 1</span>
+      <div id="prog"><div id="progf"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 右下角悬浮图标工具组 ============ -->
+<div class="fab-bar" id="fabBar">
+  <button type="button" class="fab-btn" id="fontModeBtn" title="切换字号（标准 → 大 → 特大）"><i class="ic">A</i><span class="badge" id="fzBadge" hidden></span></button>
+  <button type="button" class="fab-btn" id="drawBtn" title="打开画笔（在页面上圈画、批注）"><i class="ic">✏️</i></button>
+  <button type="button" class="fab-btn" id="bSide" title="隐藏 / 显示左侧缩略图边栏"><i class="ic">▤</i></button>
+  <button type="button" class="fab-btn" id="bFull" title="全屏放映（快捷键 F）"><i class="ic">⛶</i></button>
+  <button type="button" class="fab-btn" id="fPrev" title="上一页（← / PgUp）"><i class="ic">▲</i></button>
+  <button type="button" class="fab-btn" id="fNext" title="下一页（→ / 空格）"><i class="ic">▼</i></button>
+</div>
+
+<!-- ============ 选中文本就地修改 ============ -->
+<button type="button" id="editHint" hidden title="修改选中的文字">✏️ 修改</button>
+<div id="editLayer" hidden>
+  <div class="e-box">
+    <div class="e-t">✏️ 修改文字</div>
+    <textarea id="editArea" spellcheck="false"></textarea>
+    <div class="e-tip">只修改这一段文字；换行保留。含公式的位置请保留双花括号公式标记（如 m:f1）不动。</div>
+    <div class="e-btns">
+      <button type="button" class="e-no" id="editCancel">取消</button>
+      <button type="button" class="e-ok" id="editSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 题图放大弹层 ============ -->
+<div id="zlayer">
+  <img alt="题图放大" id="zimg">
+  <div class="zh">点击任意处 / Esc 关闭 · 滚轮缩放</div>
+</div>
+
+<!-- ================= 画笔工具层（固定悬浮，按页面分别保存笔迹；翻页只显示该页笔迹） ================= -->
+<div id="drawPad" hidden>
+  <canvas id="drawCanvas"></canvas>
+  <div class="dp-bar" id="dpBar">
+    <button type="button" class="dp-tool on" id="dpPen" title="画笔">✏️</button>
+    <button type="button" class="dp-tool" id="dpEraser" title="橡皮擦">🧽</button>
+    <span class="dp-sep"></span>
+    <button type="button" class="dp-color on" data-c="#e11d48" style="--c:#e11d48" title="红色" aria-label="红色"></button>
+    <button type="button" class="dp-color" data-c="#2563eb" style="--c:#2563eb" title="蓝色" aria-label="蓝色"></button>
+    <button type="button" class="dp-color" data-c="#16a34a" style="--c:#16a34a" title="绿色" aria-label="绿色"></button>
+    <button type="button" class="dp-color" data-c="#d97706" style="--c:#d97706" title="橙色" aria-label="橙色"></button>
+    <button type="button" class="dp-color" data-c="#7c3aed" style="--c:#7c3aed" title="紫色" aria-label="紫色"></button>
+    <button type="button" class="dp-color" data-c="#1e293b" style="--c:#1e293b" title="黑色" aria-label="黑色"></button>
+    <span class="dp-sep"></span>
+    <button type="button" class="dp-size" data-s="3" title="细"><i style="width:5px;height:5px;"></i></button>
+    <button type="button" class="dp-size on" data-s="6" title="中"><i style="width:9px;height:9px;"></i></button>
+    <button type="button" class="dp-size" data-s="14" title="粗"><i style="width:16px;height:16px;"></i></button>
+    <span class="dp-sep"></span>
+    <button type="button" class="dp-tool" id="dpPrev" title="上一页">‹</button>
+    <button type="button" class="dp-tool" id="dpNext" title="下一页">›</button>
+    <span class="dp-sep"></span>
+    <button type="button" class="dp-tool" id="dpClear" title="一键清空本页笔迹">🗑️</button>
+    <button type="button" class="dp-tool" id="dpClose" title="收起画笔">✕</button>
+  </div>
+</div>
+
+<!-- 数字键盘（触屏填数用）：与课件同目录放置 numkeyboard.js（v4，含分数/√/对数/负号/字母模式，兼容物理键盘输入：收起键盘不再回写覆盖）；缺失时自动降级为普通输入框。?v=4 防旧版缓存 -->
+<script>window.NumPadConfig = { selector: '.ansinput' };</script>
+<script src="numkeyboard.js?v=4"></script>
+<script>
+/* 兜底：若键盘脚本晚于内容就绪或被浏览器缓存了旧版，加载完成后重新增强一次并校验 */
+window.addEventListener('load', function(){
+  if (window.NumPad && window.NumPad.enhance) window.NumPad.enhance(document.getElementById('stage'));
+});
+</script>
+
+<script>
+/* ================= PPT 放映核心 =================
+   幻灯片切换 / 缩略图 / 键盘 / 答案显隐 / 16:9 自适应 / 题图放大 */
+(function(){
+"use strict";
+const stageEl = document.getElementById('stage');
+const slideEls = [...document.querySelectorAll('#stage > .slide')];
+const N = slideEls.length;
+let cur = 0;
+
+/* ---------- 构建缩略图（真实迷你渲染） ---------- */
+const thumbsEl = document.getElementById('thumbs');
+slideEls.forEach((s, i) => {
+  const t = document.createElement('div');
+  t.className = 'thumb';
+  t.title = s.dataset.label || ('第 ' + (i + 1) + ' 页');
+  const inner = document.createElement('div');
+  inner.className = 'inner';
+  const clone = s.cloneNode(true);
+  clone.classList.add('on');
+  inner.appendChild(clone);
+  t.appendChild(inner);
+  const no = document.createElement('div');
+  no.className = 'no'; no.textContent = i + 1;
+  t.appendChild(no);
+  t.addEventListener('click', () => show(i, i > cur ? 'next' : 'prev'));
+  thumbsEl.appendChild(t);
+});
+const thumbEls = [...thumbsEl.children];
+document.getElementById('cnt').textContent = N;
+
+const ctr = document.getElementById('ctr'), progf = document.getElementById('progf');
+
+function show(i, dir) {
+  i = Math.max(0, Math.min(N - 1, i));
+  dir = dir || (i >= cur ? 'next' : 'prev');
+  cur = i;
+  stageEl.dataset.dir = dir;
+  slideEls.forEach((s, k) => s.classList.toggle('on', k === cur));
+  thumbEls.forEach((t, k) => t.classList.toggle('cur', k === cur));
+  thumbEls[cur].scrollIntoView({ block: 'nearest' });
+  ctr.textContent = (cur + 1) + ' / ' + N;
+  progf.style.width = ((cur + 1) / N * 100) + '%';
+  /* 首尾页禁用翻页按钮，提示边界 */
+  const atStart = cur === 0, atEnd = cur === N - 1;
+  ['bPrev','fPrev'].forEach(id => document.getElementById(id).disabled = atStart);
+  ['bNext','fNext'].forEach(id => document.getElementById(id).disabled = atEnd);
+  if (window.NumPad) window.NumPad.close();   /* 翻页收起数字键盘 */
+  if (window.__demoStop) window.__demoStop(); /* 翻页停止分步演示自动播放 */
+  syncAnsBtn();
+}
+function next() {
+  /* 答案只由「显示答案」按钮 / A 键控制，点击屏幕和翻页键不暴露答案 */
+  if (cur < N - 1) show(cur + 1, 'next');
+}
+function prev() { show(cur - 1, 'prev'); }
+
+/* ---------- 答案按钮：按题显示 / 隐藏 ----------
+   练习页一页多题时，点某题的「显示答案」只展开该题（.q-group.done），
+   其它题的答案保持隐藏；非练习页（单题讲评）整页切换。
+   A 键 = 当前页全部显示（教师快捷操作），H 键 = 全部隐藏。 */
+function syncBtn(b) {
+  const g = b.closest('.q-group');
+  const shown = g ? g.classList.contains('done') : b.closest('.slide').classList.contains('ans');
+  b.textContent = shown ? '🙈 隐藏答案' : '✅ 显示答案';
+}
+function syncAnsBtn() {
+  slideEls.forEach(s => s.querySelectorAll('.s-ansbtn').forEach(syncBtn));
+}
+function toggleAns() {
+  const s = slideEls[cur];
+  if (s && s.querySelector('.s-abox')) { s.classList.toggle('ans'); syncAnsBtn(); }
+}
+function hideAns() {
+  const s = slideEls[cur];
+  if (!s) return;
+  s.classList.remove('ans');
+  s.querySelectorAll('.q-group.done').forEach(g => g.classList.remove('done'));
+  syncAnsBtn();
+}
+
+document.getElementById('bNext').onclick = next;
+document.getElementById('bPrev').onclick = prev;
+/* 右下角图标组上的翻页按钮（与底栏功能相同） */
+document.getElementById('fNext').onclick = next;
+document.getElementById('fPrev').onclick = prev;
+/* 点击屏幕不再翻页：翻页只通过底栏/右下角图标按钮或键盘，避免讲课时误触 */
+/* 事件委托：点击任意页的题干内嵌答案按钮（缩略图克隆 pointer-events:none 不触发） */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.s-ansbtn');
+  if (!b) return;
+  const g = b.closest('.q-group');
+  if (g) g.classList.toggle('done');
+  else b.closest('.slide').classList.toggle('ans');
+  syncBtn(b);
+  e.stopPropagation();
+});
+/* 选择题选项点击互动：点选项即判——答对绿勾锁定，答错红抖可重选 */
+document.querySelectorAll('#stage .s-opts').forEach(group => {
+  group.querySelectorAll('.s-opt[data-k]').forEach(opt => {
+    opt.addEventListener('click', ev => {
+      ev.stopPropagation();
+      if (group.querySelector('.s-opt.right')) return;   /* 答对后锁定本题 */
+      group.querySelectorAll('.s-opt.sel').forEach(o => o.classList.remove('sel'));
+      opt.classList.remove('wrong');
+      opt.classList.add('sel');
+      if (opt.classList.contains('correct')) {
+        opt.classList.remove('sel');
+        opt.classList.add('right');
+      } else {
+        opt.classList.add('wrong');
+      }
+    });
+  });
+});
+/* 点击屏幕不再翻页（翻页只走按钮/键盘）；点击空白处交给画笔等组件自行处理 */
+addEventListener('keydown', e => {
+  /* 输入框 / 触屏键盘 / 文本编辑浮层打开时不拦截按键 */
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || document.body.classList.contains('nk-open')
+      || document.body.classList.contains('edit-open')) return;
+  const zl = document.getElementById('zlayer');
+  if (zl.classList.contains('on')) { if (e.key === 'Escape') closeZoom(); return; }
+  if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { next(); e.preventDefault(); }
+  else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { prev(); e.preventDefault(); }
+  else if (e.key === 'Home') show(0, 'prev');
+  else if (e.key === 'End') show(N - 1, 'next');
+  else if (e.key.toLowerCase() === 'a') { toggleAns(); e.preventDefault(); }
+  else if (e.key.toLowerCase() === 'h') { hideAns(); e.preventDefault(); }
+  else if (e.key.toLowerCase() === 'f') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+});
+document.getElementById('bFull').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+document.getElementById('bSide').onclick = () => {
+  const sb = document.getElementById('sidebar');
+  sb.classList.toggle('hide');
+  const b = document.getElementById('bSide');
+  b.title = sb.classList.contains('hide') ? '显示左侧缩略图边栏' : '隐藏左侧缩略图边栏';
+  fit();
+};
+
+/* ---------- 16:9 自适应缩放 ---------- */
+function fit() {
+  const sb = document.getElementById('sidebar');
+  const tb = document.getElementById('topbar');
+  const br = document.getElementById('bar');
+  const sbw = sb && sb.offsetWidth ? sb.offsetWidth : 0;
+  const tbh = tb && tb.offsetHeight ? tb.offsetHeight : 0;
+  const brh = br && br.offsetHeight ? br.offsetHeight : 0;
+  const w = innerWidth - sbw - 16;
+  const h = innerHeight - tbh - brh - 10;
+  const s = Math.min(w / 1600, h / 900);
+  stageEl.style.transform = 'translate(-50%,-50%) scale(' + s + ')';
+  window.__scale = s;
+}
+fit(); addEventListener('resize', fit);
+
+/* ---------- 全屏放映：进入全屏后舞台贴边铺满 ---------- */
+document.addEventListener('fullscreenchange', fit);
+document.addEventListener('webkitfullscreenchange', fit);
+
+/* ---------- 图片字典注入（每张只存一次，缩略图克隆同步生效） ----------
+   用法：const IMGS = {"image1.png": "data:image/png;base64,……"};  正文 <img data-im="image1.png">
+   占位机制：IMGS 里还没有的键显示虚线占位框（含键名提示）——课件可先生成后补图，
+   补图只需把 base64 填进 IMGS 对应键，无需改正文结构。 */
+const IMGS = {};
+document.querySelectorAll('.slide img[data-im]').forEach(im => {
+  const key = im.dataset.im;
+  if (IMGS[key]) { im.src = IMGS[key]; return; }
+  /* 缺图占位：换成虚线提示框，覆盖舞台与缩略图克隆 */
+  const ph = document.createElement('div');
+  ph.className = 'im-ph';
+  ph.innerHTML = '<span class="ic">📷</span><span class="tx">图片待注入</span><code>' + key + '</code>';
+  im.parentNode.insertBefore(ph, im);
+  im.remove();
+});
+
+/* ---------- 题图点击放大 ---------- */
+const zlayer = document.getElementById('zlayer'), zimg = document.getElementById('zimg');
+let zScale = 1;
+function openZoom(src) {
+  zimg.src = src; zScale = 1; zimg.style.transform = 'scale(1)';
+  zlayer.classList.add('on');
+}
+function closeZoom() { zlayer.classList.remove('on'); }
+document.querySelectorAll('#stage img[data-im]').forEach(im => {
+  im.addEventListener('click', e => {
+    e.stopPropagation();
+    if (im.src) openZoom(im.src);
+  });
+});
+zlayer.addEventListener('click', () => closeZoom());
+zlayer.addEventListener('wheel', e => {
+  e.preventDefault();
+  zScale = Math.min(4, Math.max(1, zScale * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+  zimg.style.transform = 'scale(' + zScale + ')';
+}, { passive: false });
+
+/* ---------- 选中文本就地修改 ----------
+   在幻灯片里选中一段文字 → 浮出「✏️ 修改」按钮 → 点击弹出输入框，
+   保存后仅替换该文本节点（不影响选项字母、✔、公式等结构），
+   并同步更新左侧缩略图。 */
+const editHint = document.getElementById('editHint');
+const editLayer = document.getElementById('editLayer');
+const editArea = document.getElementById('editArea');
+let editTextNode = null, editSlideIdx = -1;
+
+function textsOf(el) {
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const a = []; while (w.nextNode()) a.push(w.currentNode); return a;
+}
+function editBlocked() {
+  return document.body.classList.contains('nk-open') ||
+         document.body.classList.contains('dp-open') ||
+         document.body.classList.contains('edit-open') ||
+         zlayer.classList.contains('on');
+}
+document.addEventListener('selectionchange', () => {
+  if (editBlocked()) { editHint.hidden = true; return; }
+  const sel = getSelection();
+  if (!sel || sel.isCollapsed || sel.rangeCount !== 1) { editHint.hidden = true; return; }
+  const r = sel.getRangeAt(0);
+  const anc = r.commonAncestorContainer;
+  if (anc.nodeType === 1 && /^(INPUT|TEXTAREA)$/.test(anc.tagName)) { editHint.hidden = true; return; }
+  const host = (anc.nodeType === 1 ? anc : anc.parentNode);
+  const slide = host && host.closest ? host.closest('#stage .slide') : null;
+  if (!slide) { editHint.hidden = true; return; }
+  const rect = r.getBoundingClientRect();
+  if (!rect.width && !rect.height) { editHint.hidden = true; return; }
+  editHint.style.left = Math.min(innerWidth - 96, Math.max(8, rect.left)) + 'px';
+  editHint.style.top = Math.max(8, rect.top - 42) + 'px';
+  editHint.hidden = false;
+});
+editHint.addEventListener('pointerdown', e => e.preventDefault());   /* 保持选区 */
+editHint.addEventListener('click', () => {
+  const sel = getSelection();
+  if (!sel || sel.isCollapsed || sel.rangeCount !== 1) return;
+  const r = sel.getRangeAt(0);
+  let node = r.startContainer;
+  if (node.nodeType !== 3) {
+    const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    node = w.nextNode() ? w.currentNode : null;
+  }
+  if (!node || !node.nodeValue.trim()) { editHint.hidden = true; return; }
+  const slide = node.parentNode && node.parentNode.closest('#stage .slide');
+  if (!slide) return;
+  editTextNode = node;
+  editSlideIdx = slideEls.indexOf(slide);
+  editArea.value = node.nodeValue;
+  editHint.hidden = true;
+  editLayer.hidden = false;
+  document.body.classList.add('edit-open');
+  sel.removeAllRanges();
+  editArea.focus();
+  editArea.select();
+});
+function closeEditor() {
+  editLayer.hidden = true;
+  editHint.hidden = true;   /* 关闭浮层后按钮立即隐藏 */
+  document.body.classList.remove('edit-open');
+  editTextNode = null;
+}
+document.getElementById('editCancel').onclick = closeEditor;
+document.getElementById('editSave').onclick = () => {
+  if (editTextNode) {
+    const v = editArea.value;
+    editTextNode.nodeValue = v;
+    /* 同步左侧缩略图（克隆结构与原页一致，按文本节点序号对应） */
+    const clone = thumbEls[editSlideIdx] && thumbEls[editSlideIdx].querySelector('.slide');
+    if (clone) {
+      const a = textsOf(slideEls[editSlideIdx]), b = textsOf(clone);
+      const k = a.indexOf(editTextNode);
+      if (k >= 0 && b[k]) b[k].nodeValue = v;
+    }
+    if (typeof renderMathIn === 'function') renderMathIn(editTextNode.parentNode);
+  }
+  closeEditor();
+};
+editLayer.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeEditor(); e.stopPropagation(); }
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { document.getElementById('editSave').click(); e.stopPropagation(); }
+});
+
+/* ---------- 分步演示（图片与算式逐步对应） ----------
+   每个含 [data-demo] 的演示区自动接管：▶ 播放自动逐步推进（1.8s/步，可暂停），
+   ‹ › 手动单步，↺ 重播；点击演示区也前进一步。翻页时自动停止播放。 */
+(function(){
+"use strict";
+const demos = [];
+document.querySelectorAll('#stage [data-demo]').forEach(demo => {
+  const steps = [...demo.querySelectorAll('.d-step')];
+  const ind = demo.querySelector('.d-ind');
+  const prog = demo.querySelector('.d-progf');
+  const playBtn = demo.querySelector('[data-d="play"]');
+  if (!steps.length) return;
+  let cur = 0, timer = null;
+
+  function render() {
+    steps.forEach((s, k) => s.classList.toggle('on', k === cur));
+    if (ind) ind.textContent = (cur + 1) + ' / ' + steps.length;
+    if (prog) prog.style.width = ((cur + 1) / steps.length * 100) + '%';
+    demo.querySelectorAll('[data-d="prev"]').forEach(b => b.disabled = cur === 0);
+    demo.querySelectorAll('[data-d="next"]').forEach(b => b.disabled = cur === steps.length - 1);
+  }
+  function stop(auto) {
+    if (timer) { clearInterval(timer); timer = null; }
+    if (playBtn) playBtn.textContent = '▶ 播放';
+  }
+  function go(k) {
+    cur = Math.max(0, Math.min(steps.length - 1, k));
+    render();
+  }
+  function play() {
+    if (timer) { stop(); return; }               /* 播放中再点 = 暂停 */
+    if (cur >= steps.length - 1) go(0);          /* 播完重播 */
+    if (playBtn) playBtn.textContent = '⏸ 暂停';
+    timer = setInterval(() => {
+      if (cur >= steps.length - 1) { stop(); return; }
+      go(cur + 1);
+    }, 1800);
+  }
+  demo.querySelectorAll('[data-d="play"]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); play(); }));
+  demo.querySelectorAll('[data-d="next"]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); stop(); go(cur + 1); }));
+  demo.querySelectorAll('[data-d="prev"]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); stop(); go(cur - 1); }));
+  demo.querySelectorAll('[data-d="replay"]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); stop(); go(0); play(); }));
+  demo.querySelector('.d-stage').addEventListener('click', e => { e.stopPropagation(); go(cur + 1); });
+  demo.__stop = stop;
+  demos.push(demo);
+  render();
+});
+window.__demoStop = () => demos.forEach(d => d.__stop && d.__stop());
+})();
+
+/* ---------- 任务/活动倒计时（1~4 分钟，环形/条形进度） ----------
+   含 [data-cd] 的区域自动接管：data-default 设初始分钟数（1~4，可小数），
+   分钟预设（1分/2分/3分/4分）随时切换；▶ 开始 / ⏸ 暂停 / ↺ 重置；
+   环形进度随时间收缩，计时中蓝色、到时红色闪烁提醒。 */
+(function(){
+"use strict";
+const CIRC = 628;   /* r=100 的圆周长 2πr≈628，与 SVG stroke-dasharray 对应 */
+document.querySelectorAll('#stage [data-cd]').forEach(box => {
+  const tEl = box.querySelector('.cd-t');
+  const ring = box.querySelector('.cd-ring');
+  const playBtn = box.querySelector('[data-cdact="toggle"]');
+  const pres = [...box.querySelectorAll('.cd-btn.pre')];
+  let total = 120, left = 120, timer = null, running = false;
+
+  function fmt(s){
+    s = Math.max(0, Math.round(s));
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+  function render(){
+    if (tEl) tEl.textContent = fmt(left);
+    if (ring) ring.style.strokeDashoffset = (CIRC * (1 - Math.max(0, left) / total)).toFixed(1);
+    box.classList.toggle('run', running);
+    box.classList.toggle('done', left <= 0);
+    if (playBtn) playBtn.textContent = running ? '⏸ 暂停' : '▶ 开始';
+  }
+  function stop(){
+    if (timer) { clearInterval(timer); timer = null; }
+    running = false;
+  }
+  function syncPre(){ pres.forEach(b => b.classList.toggle('on', Number(b.dataset.sec) === total)); }
+  function set(sec){
+    stop();
+    total = Math.max(5, sec); left = total;
+    render(); syncPre();
+  }
+  function toggle(){
+    if (running) { stop(); render(); return; }
+    if (left <= 0) left = total;        /* 到时后再按 = 重新开始 */
+    running = true;
+    timer = setInterval(() => {
+      left -= 1;
+      if (left <= 0) { left = 0; stop(); render(); return; }
+      render();
+    }, 1000);
+    render();
+  }
+  function reset(){ stop(); left = total; render(); }
+
+  pres.forEach(b => b.addEventListener('click', e => { e.stopPropagation(); set(Number(b.dataset.sec)); b.blur(); }));
+  if (playBtn) playBtn.addEventListener('click', e => { e.stopPropagation(); toggle(); playBtn.blur(); });
+  box.querySelectorAll('[data-cdact="reset"]').forEach(b =>
+    b.addEventListener('click', e => { e.stopPropagation(); reset(); b.blur(); }));
+
+  /* 初始时长取 data-default（分钟，限制 1~4），并与对应预设联动 */
+  const def = parseFloat(box.dataset.default || '2');
+  total = Math.min(4, Math.max(1, def)) * 60;
+  left = total;
+  syncPre(); render();
+});
+})();
+
+show(0, 'next');
+window.__ppt = { show, next, prev, toggleAns, get cur() { return cur; }, total: N };
+})();
+</script>
+
+<script>
+/* ================= 填空互动（数字键盘判分） =================
+   每个含 [data-fill] 的行：input.data-ans 为正确答案，点「确认」判分；
+   一页可放多道填空，每行后紧跟自己的 <div class="s-fb" data-fb></div> 即独立反馈；
+   有解析（.s-abox）时答错自动展开。答案按字符串精确比较，
+   含分数/根号等的答案请写 numkeyboard 的规范化判分串（如 "2*sqrt(3)"）。 */
+(function(){
+"use strict";
+document.querySelectorAll('#stage [data-fill]').forEach(row => {
+  const input = row.querySelector('.ansinput');
+  const btn = row.querySelector('.s-check');
+  /* 反馈位：优先本行紧随其后的 [data-fb]，没有才退回整页第一个 */
+  const next = row.nextElementSibling;
+  const fb = (next && next.matches('[data-fb]')) ? next
+           : row.closest('.slide').querySelector('[data-fb]');
+  if (!input || !btn) return;
+  function check() {
+    const v = (input.value || '').trim();
+    if (!v) {
+      if (fb) { fb.className = 's-fb no'; fb.textContent = '先填一个数再确认吧。'; }
+      return;
+    }
+    const ok = v === String(input.dataset.ans).trim();
+    input.disabled = true; btn.disabled = true;
+    input.classList.add(ok ? 'right' : 'wrong');
+    if (fb) {
+      fb.className = 's-fb ' + (ok ? 'ok' : 'no');
+      fb.textContent = ok ? '✅ 正确！' : '❌ 正确答案是 ' + input.dataset.ans + '。';
+    }
+    const slide = row.closest('.slide');
+    const g = row.closest('.q-group');
+    if (!ok && g) g.classList.add('done');            /* 答错只展开本题解析 */
+    else if (!ok && slide) slide.classList.add('ans');
+  }
+  btn.addEventListener('click', check);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+});
+})();
+</script>
+
+<script>
+/* ================= 公式渲染（LaTeX → MathML，生成期预渲染） =================
+   把扫描/图片里的公式用 scripts/tex2mathml.mjs 预渲染成原生 MathML，
+   粘进下面的 MATH；正文写 {{m:id}} 即可原位显示。
+   MATH 为空时本模块整体不生效，非理科课件零负担。 */
+const MATH = {
+  /* 示例（生成时替换为真实公式）：
+  "f1": '<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mfrac><mn>1</mn><mn>2</mn></mfrac><annotation encoding="application/x-tex">\\frac{1}{2}</annotation></semantics></math>'
+  */
+};
+const MATH_TOKEN = /\{\{\s*m(?:ath)?\s*:\s*([A-Za-z0-9_-]+)\s*\}\}/g;
+
+function renderMathIn(root){
+  if(!root || !Object.keys(MATH).length) return;
+  if(root.nodeType === 3) root = root.parentNode;
+  if(!root || root.nodeType !== 1) return;
+  if(/^(SCRIPT|STYLE|MATH)$/.test(root.nodeName)) return;
+
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode(node){
+      const p = node.parentNode;
+      if(!p || /^(SCRIPT|STYLE|MATH|TEXTAREA)$/.test(p.nodeName)) return NodeFilter.FILTER_REJECT;
+      return node.nodeValue.indexOf('{{') === -1 ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  const nodes = [];
+  while(walker.nextNode()) nodes.push(walker.currentNode);
+
+  nodes.forEach(node => {
+    const text = node.nodeValue;
+    MATH_TOKEN.lastIndex = 0;
+    if(!MATH_TOKEN.test(text)) return;
+    MATH_TOKEN.lastIndex = 0;
+
+    const frag = document.createDocumentFragment();
+    let last = 0, m;
+    while((m = MATH_TOKEN.exec(text))){
+      if(m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+      const id = m[1], html = MATH[id];
+      const holder = document.createElement('span');
+      if(html){
+        holder.className = /display\s*=\s*["']?block/.test(html) ? 'math-block' : 'math-inline';
+        holder.innerHTML = html;
+      }else{
+        holder.className = 'math-missing';
+        holder.textContent = '[公式缺失:' + id + ']';
+      }
+      frag.appendChild(holder);
+      last = m.index + m[0].length;
+    }
+    if(last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    if(node.parentNode) node.parentNode.replaceChild(frag, node);
+  });
+}
+
+/* 判分反馈、答案展开等后写入的内容也自动补渲染 */
+(function watchMath(){
+  if(!Object.keys(MATH).length || !window.MutationObserver) return;
+  const mo = new MutationObserver(muts => {
+    muts.forEach(mu => {
+      if(mu.type === 'characterData'){ renderMathIn(mu.target.parentNode); return; }
+      mu.addedNodes.forEach(n => renderMathIn(n));
+    });
+  });
+  mo.observe(document.body, {childList:true, subtree:true, characterData:true});
+})();
+
+document.addEventListener('DOMContentLoaded', () => renderMathIn(document.body));
+</script>
+
+<script>
+/* ================= 字号三档切换（标准 → 大 → 特大） =================
+   改的是舞台 --fzm 倍率，正文/题干/选项/公式等全部按 calc(px × --fzm) 缩放，
+   舞台 16:9 外框不变；选择持久化到 localStorage。图标随档位变化：A / A⁺ / A⁺⁺ */
+(function(){
+  "use strict";
+  var KEY = 'htmlcourse-ppt-fz';
+  var LEVELS = [
+    {fzm: 1,    label: '标准', ic: 'A'},
+    {fzm: 1.25, label: '大',   ic: 'A⁺'},
+    {fzm: 1.5,  label: '特大', ic: 'A⁺⁺'}
+  ];
+  var btn = document.getElementById('fontModeBtn');
+  var stage = document.getElementById('stage');
+  if(!btn || !stage) return;
+  var ic = btn.querySelector('.ic');
+  var idx = 0;
+  try{
+    var saved = parseInt(localStorage.getItem(KEY, 10), 10);
+    if(saved >= 0 && saved < LEVELS.length) idx = saved;
+  }catch(e){}
+  function apply(save){
+    stage.style.setProperty('--fzm', LEVELS[idx].fzm);
+    if(ic) ic.textContent = LEVELS[idx].ic;
+    btn.classList.toggle('on', idx > 0);
+    btn.title = '字号：' + LEVELS[idx].label + '（点击切换）';
+    if(save){ try{ localStorage.setItem(KEY, String(idx)); }catch(e){} }
+  }
+  btn.addEventListener('click', function(){
+    idx = (idx + 1) % LEVELS.length;
+    apply(true);
+  });
+  apply(false);
+})();
+</script>
+
+<script>
+/* ================= 画笔工具（按页保存笔迹：颜色 / 粗细 / 橡皮擦 / 一键清空本页） =================
+   笔迹按当前页面独立存储：经典式按 .page.active 的 id，PPT 式按 window.__ppt.cur。
+   翻页只显示该页笔迹，回到原页时圈画仍在；窗口缩放、全屏、字号切换按归一化坐标重绘，不丢笔迹。 */
+(function(){
+  "use strict";
+  var btn = document.getElementById('drawBtn');
+  var pad = document.getElementById('drawPad');
+  var cv  = document.getElementById('drawCanvas');
+  if(!btn || !pad || !cv || !cv.getContext) return;
+  var ctx = cv.getContext('2d');
+  var tool = 'pen', color = '#e11d48', width = 6;
+  var drawing = false, lastX = 0, lastY = 0;
+  var dpr = Math.max(1, window.devicePixelRatio || 1);
+  var stores = {};                 /* pageKey -> [{t,c,w,x0,y0,x1,y1}]，坐标为视口比例 0~1 */
+  var curKey = '';
+
+  function viewport(){ return {w: window.innerWidth || 1, h: window.innerHeight || 1}; }
+  function pageKey(){
+    if(window.__ppt && typeof window.__ppt.cur === 'number') return 'ppt:' + window.__ppt.cur;
+    var a = document.querySelector('.page.active') || document.querySelector('.slide.active');
+    return a && a.id ? 'page:' + a.id : 'page:0';
+  }
+  function clearCanvas(){
+    ctx.save(); ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0,0,cv.width,cv.height); ctx.restore();
+  }
+  function applySeg(seg){
+    var v = viewport();
+    ctx.save();
+    if(seg.t === 'eraser'){
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.lineWidth = seg.w * 3;
+    }else{
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = seg.c;
+      ctx.lineWidth = seg.w;
+    }
+    ctx.beginPath();
+    ctx.moveTo(seg.x0 * v.w, seg.y0 * v.h);
+    ctx.lineTo(seg.x1 * v.w, seg.y1 * v.h);
+    ctx.stroke(); ctx.restore();
+  }
+  function redraw(){
+    clearCanvas();
+    var list = stores[curKey] || [];
+    for(var i=0;i<list.length;i++) applySeg(list[i]);
+  }
+  function resize(){
+    var v = viewport();
+    cv.width = Math.round(v.w * dpr); cv.height = Math.round(v.h * dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    redraw();
+  }
+  function syncPage(){
+    var k = pageKey();
+    if(k !== curKey){ curKey = k; redraw(); }
+  }
+  function pos(e){
+    var r = cv.getBoundingClientRect();
+    return {x: e.clientX - r.left, y: e.clientY - r.top};
+  }
+  function norm(x,y){
+    var v = viewport();
+    return {x: x / v.w, y: y / v.h};
+  }
+  function stroke(x0,y0,x1,y1){
+    var a = norm(x0,y0), b = norm(x1,y1);
+    var seg = {t: tool, c: color, w: width, x0: a.x, y0: a.y, x1: b.x, y1: b.y};
+    (stores[curKey] = stores[curKey] || []).push(seg);
+    applySeg(seg);
+  }
+  function clearCurrentPage(){
+    stores[curKey] = [];
+    redraw();
+  }
+  function clearAllPages(){
+    stores = {};
+    redraw();
+  }
+  function stepPage(dir){
+    if(window.__ppt){
+      if(dir > 0) window.__ppt.next();
+      else window.__ppt.prev();
+    }else if(typeof showPage === 'function' && typeof pageIds !== 'undefined'){
+      var cur = document.querySelector('.page.active');
+      var i = cur ? pageIds.indexOf(cur.id) : 0;
+      var next = Math.max(0, Math.min(pageIds.length - 1, i + dir));
+      if(pageIds[next] && (!cur || pageIds[next] !== cur.id)) showPage(pageIds[next]);
+    }
+    syncPage();
+  }
+  function setTool(t){
+    tool = t;
+    document.getElementById('dpPen').classList.toggle('on', t === 'pen');
+    document.getElementById('dpEraser').classList.toggle('on', t === 'eraser');
+  }
+  function setColor(c){
+    color = c;
+    var all = document.querySelectorAll('.dp-color');
+    for(var i=0;i<all.length;i++) all[i].classList.toggle('on', all[i].getAttribute('data-c') === c);
+    if(tool === 'eraser') setTool('pen');
+  }
+  function setSize(s){
+    width = s;
+    var all = document.querySelectorAll('.dp-size');
+    for(var i=0;i<all.length;i++) all[i].classList.toggle('on', Number(all[i].getAttribute('data-s')) === s);
+  }
+
+  cv.addEventListener('pointerdown', function(e){
+    if(e.button !== undefined && e.button !== 0) return;
+    drawing = true;
+    var p = pos(e); lastX = p.x; lastY = p.y;
+    stroke(p.x, p.y, p.x + 0.01, p.y);
+    if(cv.setPointerCapture){ try{ cv.setPointerCapture(e.pointerId); }catch(err){} }
+    e.preventDefault();
+  });
+  cv.addEventListener('pointermove', function(e){
+    if(!drawing) return;
+    var p = pos(e);
+    stroke(lastX, lastY, p.x, p.y);
+    lastX = p.x; lastY = p.y;
+    e.preventDefault();
+  });
+  ['pointerup','pointercancel'].forEach(function(ev){
+    cv.addEventListener(ev, function(){ drawing = false; });
+  });
+  cv.addEventListener('touchstart', function(e){ e.preventDefault(); }, {passive:false});
+
+  document.getElementById('dpPen').addEventListener('click', function(){ setTool('pen'); });
+  document.getElementById('dpEraser').addEventListener('click', function(){ setTool('eraser'); });
+  document.getElementById('dpClear').addEventListener('click', clearCurrentPage);
+  document.getElementById('dpPrev').addEventListener('click', function(){ stepPage(-1); });
+  document.getElementById('dpNext').addEventListener('click', function(){ stepPage(1); });
+  Array.prototype.forEach.call(document.querySelectorAll('.dp-color'), function(b){
+    b.addEventListener('click', function(){ setColor(b.getAttribute('data-c')); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.dp-size'), function(b){
+    b.addEventListener('click', function(){ setSize(Number(b.getAttribute('data-s'))); });
+  });
+
+  function openPad(){
+    curKey = pageKey();
+    resize();
+    pad.hidden = false;
+    btn.classList.add('on');
+    btn.setAttribute('aria-pressed', 'true');
+    btn.title = '关闭画笔';
+    if(document.body.classList) document.body.classList.add('dp-open');
+    redraw();
+  }
+  function closePad(){
+    pad.hidden = true;
+    btn.classList.remove('on');
+    btn.setAttribute('aria-pressed', 'false');
+    btn.title = '打开画笔（在页面上圈画、批注）';
+    if(document.body.classList) document.body.classList.remove('dp-open');
+  }
+  btn.addEventListener('click', function(){ pad.hidden ? openPad() : closePad(); });
+  document.getElementById('dpClose').addEventListener('click', closePad);
+
+  window.addEventListener('resize', function(){ if(!pad.hidden){ syncPage(); resize(); } });
+  document.addEventListener('fullscreenchange', function(){ if(!pad.hidden) setTimeout(function(){ syncPage(); resize(); }, 60); });
+  setInterval(function(){ if(!pad.hidden) syncPage(); }, 80);
+
+  window.DrawPad = {
+    open: openPad, close: closePad,
+    clear: clearCurrentPage, clearAll: clearAllPages,
+    stroke: stroke,
+    pageKey: pageKey,
+    state: function(){ return {open: !pad.hidden, tool: tool, color: color, width: width, page: curKey}; }
+  };
+})();
+</script>
+</body>
+</html>

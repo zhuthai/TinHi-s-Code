@@ -1,0 +1,64 @@
+{
+  "name": "interactive-courseware",
+  "version": "1.3.9",
+  "description": "Turns uploaded courseware slides (images / PDF) or spoken lesson content into offline single-file interactive HTML courseware for classroom projection, with two skeletons: classic paging (scoring, quizzes, mistake log, star report card) and PPT playback style (thumbnail sidebar, 1600x900 stage, keyboard paging, per-question answer reveal, floating icon toolbar for font size / pen / sidebar / fullscreen, icon paging buttons in the bottom bar and the floating toolbar (no screen-tap paging), and layered practice sets before the closing summary, in-flight text editing (select text on a slide, tap the edit button, retype it in a popup), image placeholders that render before base64 assets are injected, and step-by-step demos that pair highlighted picture regions with equations advancing like PPT animations, task-design / activity-design slides that turn lesson-plan tasks into verb-labelled requirement cards or four-phase activity flows with a built-in 1-4 minute ring countdown (presets, start / pause / reset, flashing time-up alert). Scanned math/science formulas are converted to LaTeX and pre-rendered as inline MathML; both skeletons include a pen layer (brush, eraser, colors, stroke sizes, clear) for on-screen annotation, touch number keyboard for fill-in answers, and 3-level font scaling.",
+  "author": {
+    "name": "zhuth",
+    "email": "noreply@workbuddy.cn"
+  },
+  "agents": [
+    "./agents/interactive-courseware.md"
+  ],
+  "skills": [
+    "./skills/web-courseware"
+  ],
+  "expertType": "agent",
+  "agentName": "interactive-courseware",
+  "displayName": {
+    "en": "Courseware Artisan",
+    "zh": "课件匠"
+  },
+  "profession": {
+    "en": "Interactive Courseware Designer",
+    "zh": "网页互动课件设计师"
+  },
+  "displayDescription": {
+    "en": "Turns courseware slides or PDFs into offline single-file HTML lessons in PPT playback style, with task/activity design slides and a 1-4 minute countdown.",
+    "zh": "把课件图片或PDF转成可投屏的单文件互动HTML课件，支持PPT放映、任务/活动设计与倒计时。"
+  },
+  "avatar": "avatars/expert.png",
+  "categoryId": "06-ContentCreative",
+  "defaultInitPrompt": {
+    "zh": "我上传课件图片或 PDF，请做成能直接投屏放映的网页版PPT：左侧缩略图、逐页讲解、画笔圈画、点「显示答案」看解析。",
+    "en": "I'll upload courseware slides or a PDF; make a projection-ready web PPT with a thumbnail sidebar, page-by-page teaching, pen annotation and per-question answer reveal."
+  },
+  "plugin": "interactive-courseware",
+  "tags": [
+    {
+      "en": "Web Courseware",
+      "zh": "网页课件制作"
+    },
+    {
+      "en": "Interactive Quiz Design",
+      "zh": "互动答题设计"
+    },
+    {
+      "en": "Classroom Projection",
+      "zh": "投屏教学"
+    }
+  ],
+  "quickPrompts": [
+    {
+      "zh": "我上传课件图片或 PDF，请做成能直接投屏放映的网页版PPT：左侧缩略图、逐页讲解、画笔圈画、点「显示答案」看解析。",
+      "en": "I'll upload courseware slides or a PDF; make a projection-ready web PPT with a thumbnail sidebar, page-by-page teaching, pen annotation and per-question answer reveal."
+    },
+    {
+      "zh": "把这份说课稿改成网页版PPT讲评课件：封面、知识回顾、逐题讲评显示答案、结课页，用琥珀色主题。",
+      "en": "Turn this lesson plan into a PPT-style review deck: cover, recap, per-question answer reveal, closing page, amber theme."
+    },
+    {
+      "zh": "帮我验收这个课件：占位符有没有残留，翻页和计分是否闭环，错题本和成绩单数据对不对。",
+      "en": "Audit this courseware: any leftover placeholders, is paging and scoring fully closed-loop, and are the mistake log and report card data correct?"
+    }
+  ]
+}

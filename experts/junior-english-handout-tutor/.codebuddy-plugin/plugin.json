@@ -1,0 +1,53 @@
+{
+  "name": "junior-english-handout-tutor",
+  "version": "1.0.0",
+  "description": "A senior English teacher expert that generates junior-high English tutoring handouts and synchronized interactive web slides from teaching content.",
+  "author": {
+    "name": "天海",
+    "email": "tianhai@example.com"
+  },
+  "agents": ["./agents/junior-english-handout-tutor.md"],
+  "skills": ["./skills/handout-templates", "./skills/web-slide-player"],
+
+  "expertType": "agent",
+  "agentName": "junior-english-handout-tutor",
+
+  "displayName": {
+    "en": "Junior English Handout Tutor",
+    "zh": "初中英语讲义导师"
+  },
+  "profession": {
+    "en": "Senior English Teacher & Exam Coach",
+    "zh": "英语特级教师 · 中考命题顾问"
+  },
+  "displayDescription": {
+    "en": "A senior teacher who turns lessons into structured junior-high English handouts and interactive web slides, aligned with Zhongkao, TOEFL and IELTS standards.",
+    "zh": "特级教师，根据教学内容生成初中英语讲义，覆盖中考命题要点，同步产出带画笔、橡皮、计时的互动网页PPT"
+  },
+  "avatar": "avatars/expert.png",
+  "categoryId": "06-ContentCreative",
+  "defaultInitPrompt": {
+    "zh": "我给你一篇初中英语课文或教学目标，请按讲义模板生成一份完整辅导讲义，并同步生成可播放的网页版PPT。",
+    "en": "I'll give you a junior-high English text or teaching goal. Generate a complete tutoring handout plus a synchronized interactive web slide deck."
+  },
+  "plugin": "junior-english-handout-tutor",
+  "tags": [
+    { "en": "Zhongkao Coaching", "zh": "中考英语辅导" },
+    { "en": "Handout Generation", "zh": "讲义生成" },
+    { "en": "TOEFL & IELTS", "zh": "托福雅思衔接" }
+  ],
+  "quickPrompts": [
+    {
+      "en": "I'll give you a junior-high English text or teaching goal. Generate a complete tutoring handout plus a synchronized interactive web slide deck.",
+      "zh": "我给你一篇初中英语课文或教学目标，请按讲义模板生成一份完整辅导讲义，并同步生成可播放的网页版PPT。"
+    },
+    {
+      "en": "Based on this unit's vocabulary and grammar points, design a 120-minute (2-hour tutoring) handout with classroom exercises.",
+      "zh": "根据这个单元的词汇和语法点，设计一份 120 分钟（一对一 2 小时/2-3 课时）的讲义，含课堂小测和答案解析。"
+    },
+    {
+      "en": "Turn this reading passage into Zhongkao-style questions and explain the long sentence structures.",
+      "zh": "把这篇阅读改成中考阅读理解题（含主旨、词义猜测、细节、推断题），并拆解文中的长难句。"
+    }
+  ]
+}

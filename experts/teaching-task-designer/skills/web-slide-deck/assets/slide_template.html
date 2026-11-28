@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{DECK_TITLE}}</title>
+<meta name="description" content="{{DECK_SUBTITLE}}">
+<style>
+  :root {
+    --accent: {{THEME_COLOR}};
+    --ink: #172033;
+    --muted: #5c6b82;
+    --paper: #fbfcfe;
+    --line: #dce4ef;
+    --card: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #eef2f8; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+    color: var(--ink);
+  }
+  .stage {
+    position: absolute; left: 50%; top: 50%;
+    width: 1280px; height: 720px;
+    transform-origin: center center;
+    background: var(--paper);
+    border-radius: 14px;
+    box-shadow: 0 18px 60px rgba(23, 32, 51, .16);
+    overflow: hidden;
+  }
+  .slide {
+    position: absolute; inset: 0;
+    display: none;
+    flex-direction: column;
+    padding: 52px 68px 64px;
+    background: var(--paper);
+  }
+  .slide.active { display: flex; }
+  .slide-inner { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .slide-header { border-bottom: 2px solid var(--line); padding-bottom: 14px; margin-bottom: 24px; }
+  .slide-header h2 { margin: 0; font-size: 40px; line-height: 1.25; letter-spacing: .5px; }
+  .slide-header .sub { margin: 8px 0 0; font-size: 20px; color: var(--muted); }
+  .slide-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 18px; overflow: hidden; }
+  .bullets { margin: 0; padding-left: 34px; font-size: 27px; line-height: 1.75; }
+  .bullets li { margin-bottom: 8px; }
+  .bullets li::marker { color: var(--accent); }
+  .rich { font-size: 24px; line-height: 1.7; color: var(--ink); }
+  .rich table { border-collapse: collapse; width: 100%; font-size: 22px; }
+  .rich th, .rich td { border: 1px solid var(--line); padding: 8px 12px; text-align: left; }
+  .rich th { background: color-mix(in srgb, var(--accent) 10%, white); }
+  .math-block {
+    font-size: 30px; padding: 12px 18px; border-left: 5px solid var(--accent);
+    background: color-mix(in srgb, var(--accent) 7%, white); border-radius: 8px;
+    overflow-x: auto;
+  }
+  figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  figure img { max-width: 100%; max-height: 380px; object-fit: contain; border-radius: 10px; border: 1px solid var(--line); }
+  figcaption { font-size: 18px; color: var(--muted); }
+  .slide-image figure img { max-height: 470px; }
+  .slide-cover { justify-content: center; align-items: flex-start; background: linear-gradient(135deg, #ffffff 0%, color-mix(in srgb, var(--accent) 9%, white) 100%); }
+  .slide-cover::before {
+    content: ""; position: absolute; right: -110px; top: -110px;
+    width: 420px; height: 420px; border-radius: 50%;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+  .cover-badge {
+    display: inline-block; font-size: 21px; font-weight: 600; letter-spacing: 2px;
+    color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, white);
+    padding: 8px 18px; border-radius: 999px; margin-bottom: 26px;
+  }
+  .slide-cover h1 { margin: 0; font-size: 78px; line-height: 1.18; max-width: 980px; letter-spacing: 1px; }
+  .slide-cover .lead { margin: 22px 0 0; font-size: 32px; color: var(--muted); max-width: 900px; line-height: 1.55; }
+  .cover-figure { margin-top: 22px; align-items: flex-start; }
+  .cover-figure img { max-height: 250px; }
+  .slide-end { justify-content: center; align-items: center; text-align: center; }
+  .slide-end h2 { font-size: 66px; margin: 0 0 18px; }
+  .slide-end .sub { font-size: 30px; color: var(--muted); margin: 0 0 24px; }
+  .slide-end .bullets { font-size: 27px; text-align: left; }
+  .task-card {
+    background: var(--card); border: 1px solid var(--line);
+    border-top: 7px solid var(--accent); border-radius: 14px;
+    padding: 24px 30px; box-shadow: 0 8px 24px rgba(23, 32, 51, .06);
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .task-row { display: flex; gap: 20px; align-items: flex-start; font-size: 25px; line-height: 1.6; }
+  .task-label {
+    flex: 0 0 112px; font-weight: 700; color: var(--accent); font-size: 21px;
+    background: color-mix(in srgb, var(--accent) 10%, white); border-radius: 8px; padding: 4px 10px; text-align: center;
+  }
+  .task-row ol { margin: 0; padding-left: 30px; }
+  .task-row ol li { margin-bottom: 5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 12px; margin-left: 132px; }
+  .chip { background: color-mix(in srgb, var(--accent) 12%, white); color: var(--accent); border-radius: 999px; padding: 6px 16px; font-size: 19px; font-weight: 600; }
+  .columns { display: flex; gap: 22px; flex: 1; min-height: 0; }
+  .column {
+    flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 20px 24px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .column h3 { margin: 0; font-size: 27px; color: var(--accent); }
+  .column .bullets { font-size: 22px; padding-left: 26px; }
+  .katex-display { margin: .4em 0 !important; }
+  .notes {
+    display: none; position: absolute; left: 68px; right: 68px; bottom: 18px;
+    background: #fff8e6; border: 1px solid #f0d9a0; border-radius: 8px;
+    padding: 8px 14px; font-size: 16px; color: #6b5320; z-index: 35;
+  }
+  body.show-notes .notes { display: block; }
+  .hud { position: fixed; left: 0; right: 0; bottom: 0; height: 46px; display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--muted); font-size: 14px; }
+  .hud button, .hud .hud-btn {
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    border-radius: 8px; padding: 5px 12px; font-size: 14px; cursor: pointer;
+    text-decoration: none; line-height: 1.4;
+  }
+  .hud button:hover, .hud .hud-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .hud-group { display: flex; align-items: center; gap: 8px; }
+  .hud-icon {
+    width: 34px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
+    padding: 0 !important; border-radius: 9px !important;
+  }
+  .hud-icon svg { width: 18px; height: 18px; display: block; }
+  .hud-icon:hover { background: color-mix(in srgb, var(--accent) 8%, white); }
+  .hud-icon.active { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; }
+  #counter { font-variant-numeric: tabular-nums; min-width: 54px; text-align: center; font-size: 13px; }
+  .hud-divider { width: 1px; height: 20px; background: var(--line); }
+  .progress { position: fixed; left: 0; top: 0; height: 5px; background: var(--accent); width: 0; transition: width .2s ease; z-index: 20; }
+  .hud .hud-tip { color: var(--muted); font-size: 12px; }
+  @media (max-width: 1180px) { .hud .hud-tip { display: none; } }
+
+  /* ---------- 画笔批注 ---------- */
+  .ink-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    z-index: 30; touch-action: none; pointer-events: none; display: block;
+  }
+  /* 画笔光标：笔尖 SVG（热点在笔尖处），不再使用十字光标 */
+  body.ink-on .ink-canvas {
+    pointer-events: auto;
+    cursor: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScyNicgaGVpZ2h0PScyNicgdmlld0JveD0nMCAwIDI2IDI2Jz48cGF0aCBkPSdNMi41IDIzLjVsMS42LTUuMkwxNy4yIDUuMmEyLjYgMi42IDAgMCAxIDMuNyAzLjdMNy44IDIyIDIuNSAyMy41eicgZmlsbD0nI2ZmZicgc3Ryb2tlPScjMTExODI3JyBzdHJva2Utd2lkdGg9JzEuNycgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCcvPjxwYXRoIGQ9J00xNS42IDYuOGwzLjcgMy43JyBzdHJva2U9JyMxMTE4MjcnIHN0cm9rZS13aWR0aD0nMS41JyBzdHJva2UtbGluZWNhcD0ncm91bmQnLz48cGF0aCBkPSdNMi41IDIzLjVsMS42LTUuMiAzLjcgMy43LTUuMyAxLjV6JyBmaWxsPScjZGMyNjI2Jy8+PC9zdmc+") 3 24, crosshair;
+  }
+  /* 橡皮光标：橡皮块 SVG */
+  body.ink-on.ink-eraser .ink-canvas {
+    cursor: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScyNicgaGVpZ2h0PScyNicgdmlld0JveD0nMCAwIDI2IDI2Jz48cGF0aCBkPSdNNi40IDIxLjVsLTMuMS0zLjFhMS44IDEuOCAwIDAgMSAwLTIuNWw5LjYtOS42YTEuOCAxLjggMCAwIDEgMi41IDBsMy45IDMuOWExLjggMS44IDAgMCAxIDAgMi41bC04LjQgOC40eicgZmlsbD0nI2ZmZicgc3Ryb2tlPScjMTExODI3JyBzdHJva2Utd2lkdGg9JzEuNycgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCcvPjxwYXRoIGQ9J005LjYgOS4xbDcuNSA3LjUnIHN0cm9rZT0nI2RjMjYyNicgc3Ryb2tlLXdpZHRoPScxLjYnIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcvPjxwYXRoIGQ9J002LjQgMjEuNWgxNC40JyBzdHJva2U9JyMxMTE4MjcnIHN0cm9rZS13aWR0aD0nMS43JyBzdHJva2UtbGluZWNhcD0ncm91bmQnLz48L3N2Zz4=") 5 20, cell;
+  }
+  body.ink-on .slide { user-select: none; -webkit-user-select: none; }
+  body.ink-on #editHint { display: none !important; }
+  /* 画笔工具条上的「✒ 画笔 / 橡皮」按钮也用同款笔尖图标 */
+  .ink-btn .ink-ico { font-size: 15px; line-height: 1; }
+  .ink-bar {
+    position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%); z-index: 70;
+    display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+    background: #fff; border: 1px solid var(--line); border-radius: 999px;
+    box-shadow: 0 12px 30px rgba(23, 32, 51, .18);
+  }
+  .ink-bar[hidden] { display: none; }
+  .ink-swatches, .ink-widths { display: flex; align-items: center; gap: 8px; }
+  .ink-swatch {
+    width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; padding: 0;
+    background: var(--sw); cursor: pointer; box-shadow: 0 0 0 1px var(--line);
+  }
+  .ink-swatch.is-active { box-shadow: 0 0 0 2px var(--sw); outline: 2px solid #fff; outline-offset: -4px; }
+  .ink-width {
+    width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line);
+    background: #fff; display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; padding: 0;
+  }
+  .ink-width i { display: block; border-radius: 50%; background: var(--ink); }
+  .ink-width.is-active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, white); }
+  .ink-width.is-active i { background: var(--accent); }
+  .ink-btn {
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    border-radius: 9px; padding: 5px 12px; font-size: 13px; cursor: pointer; white-space: nowrap;
+  }
+  .ink-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .ink-btn.is-active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ink-btn.ink-done { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .ink-divider { width: 1px; height: 20px; background: var(--line); }
+
+  /* ---------- 悬浮倒计时（可拖动、可隐藏，1-9 分钟） ---------- */
+  .ft-timer {
+    position: fixed; z-index: 80; width: 208px;
+    background: #fff; border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: 0 12px 30px rgba(23, 32, 51, .22);
+    overflow: hidden; user-select: none; -webkit-user-select: none;
+  }
+  .ft-timer[hidden] { display: none; }
+  .ft-head {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 8px 7px 12px; font-size: 13px; font-weight: 700; color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 7%, white);
+    cursor: grab; touch-action: none;
+  }
+  .ft-head:active { cursor: grabbing; }
+  .ft-head .ft-grip { color: var(--muted); font-weight: 400; letter-spacing: 1px; }
+  .ft-head .ft-title { flex: 1; }
+  .ft-close {
+    border: 0; background: none; color: var(--muted); font-size: 16px; line-height: 1;
+    width: 22px; height: 22px; border-radius: 6px; cursor: pointer; padding: 0;
+  }
+  .ft-close:hover { background: rgba(0, 0, 0, .06); color: var(--ink); }
+  .ft-clock {
+    text-align: center; font-variant-numeric: tabular-nums;
+    font-size: 40px; font-weight: 700; letter-spacing: 1px;
+    color: var(--ink); padding: 8px 0 2px; line-height: 1;
+  }
+  .ft-timer.is-running .ft-clock { color: var(--accent); }
+  .ft-timer.is-low .ft-clock { color: #b45309; }
+  .ft-timer.is-up .ft-clock { color: #dc2626; animation: ft-blink 1s steps(2, start) infinite; }
+  .ft-timer.is-done .ft-clock { color: #15803d; }
+  @keyframes ft-blink { 50% { opacity: .25; } }
+  .ft-adjust { display: flex; justify-content: center; gap: 8px; padding: 0 0 6px; }
+  .ft-step {
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    border-radius: 8px; padding: 3px 10px; font-size: 13px; cursor: pointer;
+  }
+  .ft-step:hover { border-color: var(--accent); color: var(--accent); }
+  .ft-actions { display: flex; gap: 6px; padding: 0 10px 10px; }
+  .ft-btn {
+    flex: 1; border: 1px solid var(--line); background: #fff; color: var(--ink);
+    border-radius: 9px; padding: 6px 0; font-size: 14px; cursor: pointer; white-space: nowrap;
+  }
+  .ft-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .ft-btn[hidden] { display: none; }
+  .ft-btn.ft-start { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .ft-btn.ft-start:hover { color: #fff; filter: brightness(1.06); }
+  .ft-btn.ft-done { border-color: #15803d; background: #15803d; color: #fff; }
+  .ft-btn.ft-done:hover { color: #fff; filter: brightness(1.06); }
+  .ft-log {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    padding: 0 10px 10px; margin: 0;
+  }
+  .ft-log[hidden] { display: none; }
+  .ft-rec {
+    font-size: 12px; padding: 2px 9px; border-radius: 999px; background: #fff;
+    border: 1px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+  .ft-rec.best { border-color: #15803d; background: #f0fdf4; color: #15803d; font-weight: 700; }
+  .ft-clear { border: 0; background: none; color: var(--muted); font-size: 12px; cursor: pointer; text-decoration: underline; padding: 0; }
+
+  /* KaTeX 不可用时的分数降级样式 */
+  .fx-frac {
+    display: inline-flex; flex-direction: column; align-items: center;
+    vertical-align: middle; margin: 0 3px; line-height: 1.15;
+  }
+  .fx-frac .fx-num { border-bottom: 2px solid currentColor; padding: 0 5px; }
+  .fx-frac .fx-den { padding: 0 5px; }
+
+  /* ---------- 选中文字修改 ---------- */
+  #editHint {
+    position: fixed; z-index: 60; display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border: 0; border-radius: 999px; cursor: pointer;
+    background: var(--accent); color: #fff; font-size: 15px; font-weight: 600;
+    box-shadow: 0 8px 20px rgba(23, 32, 51, .26); transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  #editHint[hidden] { display: none; }
+  #editHint:hover { filter: brightness(1.06); }
+  #editLayer {
+    position: fixed; inset: 0; z-index: 80; background: rgba(16, 24, 38, .55);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #editLayer[hidden] { display: none; }
+  .edit-card {
+    width: min(720px, 88vw); background: #fff; border-radius: 14px; padding: 20px 22px;
+    box-shadow: 0 24px 60px rgba(10, 16, 28, .35);
+  }
+  .edit-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+  .edit-head strong { font-size: 20px; }
+  .edit-tip { font-size: 13px; color: var(--muted); }
+  #editArea {
+    width: 100%; min-height: 118px; max-height: 42vh; resize: vertical;
+    font: inherit; font-size: 20px; line-height: 1.6; padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: 10px; outline: none; color: var(--ink);
+  }
+  #editArea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, white); }
+  .edit-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+  .e-btn {
+    border-radius: 9px; padding: 8px 16px; font-size: 15px; cursor: pointer;
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+  }
+  .e-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .e-btn.e-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .e-btn.e-primary:hover { color: #fff; filter: brightness(1.06); }
+  .e-btn.e-ghost { color: var(--muted); }
+  .toast {
+    position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%);
+    background: rgba(23, 32, 51, .92); color: #fff; font-size: 14px;
+    padding: 8px 18px; border-radius: 999px; z-index: 90; opacity: 0;
+    transition: opacity .25s ease; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+  body.ink-on .toast { bottom: 118px; }
+  @media print {
+    html, body { overflow: visible; height: auto; background: #fff; }
+    .stage { position: static; transform: none !important; width: auto; height: auto; box-shadow: none; border-radius: 0; }
+    .slide, .slide.active { display: flex !important; position: relative; inset: auto; height: 720px; page-break-after: always; }
+    .hud, .notes, .progress { display: none !important; }
+    #editHint, #editLayer, .toast, #ftTimer, .ink-canvas, .ink-bar { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<main class="stage" id="stage">
+{{SLIDES_HTML}}
+<canvas id="inkCanvas" class="ink-canvas" aria-hidden="true"></canvas>
+</main>
+<div class="hud">
+  <div class="hud-group">
+    <button type="button" class="hud-icon" id="prev" aria-label="上一页" title="上一页（←）">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <span id="counter">1 / 1</span>
+    <button type="button" class="hud-icon" id="next" aria-label="下一页" title="下一页（→）">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+  <span class="hud-divider"></span>
+  <div class="hud-group">
+    <button type="button" class="hud-icon" id="penToggle" aria-label="画笔批注" title="画笔批注（D）">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/><path d="M14.5 5.5l3 3"/></svg>
+    </button>
+    <button type="button" class="hud-icon" id="timerToggle" aria-label="倒计时" title="倒计时（T）：悬浮可拖动">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.6 2.6"/><path d="M9 2h6"/></svg>
+    </button>
+    <button type="button" class="hud-icon" id="full" aria-label="全屏" title="全屏（F）">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>
+    </button>
+    <button type="button" class="hud-icon" id="notes" aria-label="教师备注" title="教师备注（N）">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l5 5v13H6z"/><path d="M15 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+    </button>
+    <a id="exportWord" class="hud-icon hud-btn" href="{{WORD_EXPORT_HREF}}" download="{{WORD_EXPORT_NAME}}" aria-label="导出 Word" title="导出教学任务设计 Word（W）">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 10.5l4 4 4-4"/><path d="M5 19h14"/></svg>
+    </a>
+  </div>
+  <span class="hud-tip">选中文字可修改 · D 画笔 · T 倒计时</span>
+</div>
+<div class="ink-bar" id="inkBar" hidden>
+  <div class="ink-swatches">
+    <button type="button" class="ink-swatch is-active" data-color="#dc2626" style="--sw:#dc2626" title="红色" aria-label="红色"></button>
+    <button type="button" class="ink-swatch" data-color="#2563eb" style="--sw:#2563eb" title="蓝色" aria-label="蓝色"></button>
+    <button type="button" class="ink-swatch" data-color="#111827" style="--sw:#111827" title="黑色" aria-label="黑色"></button>
+    <button type="button" class="ink-swatch" data-color="#16a34a" style="--sw:#16a34a" title="绿色" aria-label="绿色"></button>
+  </div>
+  <span class="ink-divider"></span>
+  <div class="ink-widths">
+    <button type="button" class="ink-width" data-width="3" title="细笔" aria-label="细笔"><i style="width:5px;height:5px"></i></button>
+    <button type="button" class="ink-width is-active" data-width="6" title="中笔" aria-label="中笔"><i style="width:9px;height:9px"></i></button>
+    <button type="button" class="ink-width" data-width="11" title="粗笔" aria-label="粗笔"><i style="width:14px;height:14px"></i></button>
+  </div>
+  <span class="ink-divider"></span>
+  <button type="button" class="ink-btn" id="inkEraser" title="橡皮擦：点到哪一笔，整笔擦除">橡皮</button>
+  <button type="button" class="ink-btn" id="inkUndo" title="撤销（Ctrl+Z）">撤销</button>
+  <button type="button" class="ink-btn" id="inkClear" title="清空本页笔迹">清空</button>
+  <button type="button" class="ink-btn ink-done" id="inkDone" title="退出画笔（D）">完成</button>
+</div>
+<button type="button" id="editHint" hidden title="修改选中的这段文字">✏️ 修改</button>
+<div id="editLayer" hidden>
+  <div class="edit-card" role="dialog" aria-modal="true" aria-label="修改课件文字">
+    <div class="edit-head">
+      <strong>修改文字</strong>
+      <span class="edit-tip">改完点保存；Ctrl / ⌘ + Enter 也可保存，Esc 取消</span>
+    </div>
+    <textarea id="editArea" spellcheck="false" placeholder="在这里修改这段文字"></textarea>
+    <div class="edit-foot">
+      <button type="button" class="e-btn e-ghost" id="editRevert">还原本页</button>
+      <button type="button" class="e-btn" id="editCancel">取消</button>
+      <button type="button" class="e-btn e-primary" id="editSave">保存</button>
+    </div>
+  </div>
+</div>
+<div class="ft-timer" id="ftTimer" hidden>
+  <div class="ft-head" id="ftHead" title="按住拖动到任意位置">
+    <span class="ft-grip">⋮⋮</span><span class="ft-title">⏱ 倒计时</span>
+    <button type="button" class="ft-close" id="ftClose" title="隐藏倒计时（T 可再次打开）">×</button>
+  </div>
+  <div class="ft-clock" id="ftClock">05:00</div>
+  <div class="ft-adjust">
+    <button type="button" class="ft-step" id="ftMinus" title="减少 1 分钟（最少 1 分钟）">−1 分钟</button>
+    <button type="button" class="ft-step" id="ftPlus" title="增加 1 分钟（最多 9 分钟）">+1 分钟</button>
+  </div>
+  <div class="ft-actions">
+    <button type="button" class="ft-btn ft-start">开始</button>
+    <button type="button" class="ft-btn ft-pause" hidden>暂停</button>
+    <button type="button" class="ft-btn ft-done" title="全班都做对时停表，记录这次用时">全对</button>
+    <button type="button" class="ft-btn ft-reset">复位</button>
+  </div>
+  <div class="ft-log" hidden></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var idx = 0;
+  var stage = document.getElementById('stage');
+  var counter = document.getElementById('counter');
+  var progress = document.getElementById('progress');
+
+  function fit() {
+    var scale = Math.min(window.innerWidth / 1300, (window.innerHeight - 46) / 740);
+    stage.style.transform = 'translate(-50%, -50%) scale(' + scale + ')';
+  }
+
+  function hideHint() {
+    var hint = document.getElementById('editHint');
+    if (hint) hint.hidden = true;
+  }
+
+  function show(i) {
+    idx = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, k) { s.classList.toggle('active', k === idx); });
+    counter.textContent = (idx + 1) + ' / ' + slides.length;
+    progress.style.width = ((idx + 1) / slides.length * 100) + '%';
+    hideHint();
+    inkRedraw();
+    if (typeof ftOnSlide === 'function') { ftOnSlide(idx); }
+    if (history.replaceState) history.replaceState(null, '', '#slide-' + (idx + 1));
+  }
+
+  function step(delta) { show(idx + delta); }
+
+  document.getElementById('prev').addEventListener('click', function () { step(-1); });
+  document.getElementById('next').addEventListener('click', function () { step(1); });
+  document.getElementById('full').addEventListener('click', function () {
+    if (document.fullscreenElement) { document.exitFullscreen(); }
+    else if (document.documentElement.requestFullscreen) { document.documentElement.requestFullscreen(); }
+  });
+  document.getElementById('notes').addEventListener('click', function () { document.body.classList.toggle('show-notes'); });
+  var exportWord = document.getElementById('exportWord');
+  if (!exportWord.getAttribute('href')) { exportWord.style.display = 'none'; }
+
+  /* 点完按钮就失焦，避免空格键既翻页又触发按钮 */
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (btn && !btn.closest('#editLayer') && btn.id !== 'editHint') btn.blur();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (document.body.classList.contains('edit-open')) { return; }
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) { return; }
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); inkUndo(); return; }
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); step(1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1); }
+    else if (e.key === 'Home') { e.preventDefault(); show(0); }
+    else if (e.key === 'End') { e.preventDefault(); show(slides.length - 1); }
+    else if (e.key === 'd' || e.key === 'D') { toggleInk(); }
+    else if (e.key === 't' || e.key === 'T') { toggleFt(); }
+    else if (e.key === 'f' || e.key === 'F') { document.getElementById('full').click(); }
+    else if (e.key === 'n' || e.key === 'N') { document.body.classList.toggle('show-notes'); }
+    else if ((e.key === 'w' || e.key === 'W') && exportWord.getAttribute('href')) { e.preventDefault(); exportWord.click(); }
+    else if (e.key === 'p' || e.key === 'P') { window.print(); }
+  });
+
+  window.addEventListener('resize', function () { fit(); inkSyncSize(); });
+  fit();
+
+  var hash = parseInt((location.hash.match(/slide-(\d+)/) || [])[1], 10);
+  show(isNaN(hash) ? 0 : hash - 1);
+
+  /* ================= 数学公式渲染 =================
+     依次尝试多个 CDN 加载 KaTeX；全部失败时启用内置降级渲染：
+     \frac{a}{b} 画成上下结构的分数，× ÷ ≥ 等符号直接替换，离线也能正常显示分数。 */
+  var mathReady = false;
+  var mathCallbacks = [];
+  function onMathReady(fn) { if (mathReady) { fn(); } else { mathCallbacks.push(fn); } }
+  function finishMath() {
+    if (mathReady) { return; }
+    mathReady = true;
+    mathCallbacks.forEach(function (fn) { fn(); });
+    mathCallbacks = [];
+  }
+  var MATH_SYMBOLS = [
+    ['\\left', ''], ['\\right', ''],
+    ['\\times', '×'], ['\\cdot', '·'], ['\\div', '÷'],
+    ['\\leqslant', '≤'], ['\\leq', '≤'], ['\\le', '≤'],
+    ['\\geqslant', '≥'], ['\\geq', '≥'], ['\\ge', '≥'],
+    ['\\neq', '≠'], ['\\ne', '≠'], ['\\approx', '≈'], ['\\pm', '±'],
+    ['\\rightarrow', '→'], ['\\Rightarrow', '⇒'], ['\\pi', 'π'],
+    ['\\angle', '∠'], ['\\triangle', '△'], ['\\circ', '°'], ['\\degree', '°'],
+    ['\\parallel', '∥'], ['\\perp', '⊥'], ['\\%', '%'],
+    ['\\,', ' '], ['\\;', ' '], ['\\!', ''], ['~', ' '], ['\\\\', '<br>']
+  ];
+  function fallbackTex(tex) {
+    var s = String(tex);
+    var frac = /\\frac\{([^{}]*)\}\{([^{}]*)\}/g;
+    var guard = 0;
+    while (frac.test(s) && guard < 50) {
+      guard += 1;
+      s = s.replace(frac, function (_, a, b) {
+        return '<span class="fx-frac"><span class="fx-num">' + a
+          + '</span><span class="fx-den">' + b + '</span></span>';
+      });
+    }
+    MATH_SYMBOLS.forEach(function (pair) { s = s.split(pair[0]).join(pair[1]); });
+    s = s.replace(/\^\{([^{}]+)\}|\^(-?[0-9a-z]+)/gi, function (_, a, b) {
+      return '<sup>' + (a || b) + '</sup>';
+    });
+    s = s.replace(/_\{([^{}]+)\}|_([0-9a-z]+)/gi, function (_, a, b) {
+      return '<sub>' + (a || b) + '</sub>';
+    });
+    return s;
+  }
+  function fallbackMath() {
+    /* 只替换包含 $…$ 的文本节点，不整体重写 innerHTML，避免破坏计时器等交互组件 */
+    var hasMath = /\$\$[\s\S]+?\$\$|\$[^$\n]+\$/;
+    Array.prototype.forEach.call(
+      document.querySelectorAll('.math-block, .rich, .bullets, .slide-header .sub, .task-card'),
+      function (root) {
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+        var targets = [];
+        var node;
+        while ((node = walker.nextNode())) {
+          if (node.nodeValue && node.nodeValue.indexOf('$') >= 0 && hasMath.test(node.nodeValue)) {
+            targets.push(node);
+          }
+        }
+        targets.forEach(function (textNode) {
+          var span = document.createElement('span');
+          span.innerHTML = textNode.nodeValue
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/\$\$([\s\S]+?)\$\$/g, function (_, t) { return fallbackTex(t); })
+            .replace(/\$([^$\n]+)\$/g, function (_, t) { return fallbackTex(t); });
+          textNode.parentNode.replaceChild(span, textNode);
+        });
+      }
+    );
+  }
+  (function loadKatex() {
+    var CDNS = [
+      'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/',
+      'https://unpkg.com/katex@0.16.11/dist/',
+      'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/'
+    ];
+    var i = 0;
+    var settled = false;
+    function attempt() {
+      if (settled) { return; }
+      if (i >= CDNS.length) { fallbackMath(); finishMath(); return; }
+      var base = CDNS[i];
+      i += 1;
+      var script = document.createElement('script');
+      var timer = setTimeout(function () {
+        if (!settled && !script._loaded) { script.remove(); attempt(); }
+      }, 6000);
+      script.src = base + 'katex.min.js';
+      script.onload = function () {
+        script._loaded = true;
+        clearTimeout(timer);
+        var link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = base + 'katex.min.css';
+        document.head.appendChild(link);
+        var auto = document.createElement('script');
+        auto.src = base + 'contrib/auto-render.min.js';
+        auto.onload = function () {
+          settled = true;
+          try {
+            renderMathInElement(document.body, {
+              delimiters: [
+                {left: '$$', right: '$$', display: true},
+                {left: '$', right: '$', display: false}
+              ],
+              throwOnError: false
+            });
+          } catch (err) { fallbackMath(); }
+          finishMath();
+        };
+        auto.onerror = function () { attempt(); };
+        document.head.appendChild(auto);
+      };
+      script.onerror = function () { clearTimeout(timer); attempt(); };
+      document.head.appendChild(script);
+    }
+    attempt();
+  })();
+
+  /* ================= 任务活动 · 全对倒计时 =================
+     每个任务卡片自带倒计时：开始 / 暂停 / 全对（停表并记录用时）/ 复位。
+     点「目标」可直接修改总时长（支持 8、8:30、90秒、1.5分钟 等写法），回车确认后立即生效。
+     剩余 30 秒内数字变琥珀色，归零红色闪烁并提示「时间到」；每次全对记录用时，最快的一次标「最佳」。 */
+  function parseDuration(text) {
+    if (!text) { return 0; }
+    var t = String(text).trim();
+    var m;
+    if ((m = t.match(/^(\d+):([0-5]?\d(?:\.\d+)?)$/))) { return Math.round(+m[1] * 60 + +m[2]); }
+    if ((m = t.match(/^(\d+(?:\.\d+)?)\s*(小时|h)$/i))) { return Math.round(+m[1] * 3600); }
+    if ((m = t.match(/^(\d+(?:\.\d+)?)\s*(分钟|分|min)$/i))) { return Math.round(+m[1] * 60); }
+    if ((m = t.match(/^(\d+(?:\.\d+)?)\s*(秒|s|sec)?$/i))) { return Math.round(+m[1] * (m[2] ? 1 : 60)); }
+    return 0;
+  }
+  /* ================= 悬浮倒计时（可拖动、可隐藏，1-9 分钟） =================
+     底部 ⏱ 图标或 T 键开关；按住标题栏拖到任意位置，位置记忆在浏览器本地；
+     翻到任务页时若计时器空闲，自动带入该页建议时长（1-9 分钟，构建脚本写入 data-task-min）；
+     「全对」停表并记录用时，最快一次标「最佳」。 */
+  var ftBox = document.getElementById('ftTimer');
+  var ftClock = document.getElementById('ftClock');
+  var ftHead = document.getElementById('ftHead');
+  var ftBtnStart = ftBox.querySelector('.ft-start');
+  var ftBtnPause = ftBox.querySelector('.ft-pause');
+  var ftBtnDone = ftBox.querySelector('.ft-done');
+  var ftBtnReset = ftBox.querySelector('.ft-reset');
+  var ftLog = ftBox.querySelector('.ft-log');
+  var ftKey = 'tsd-deck:' + (location.pathname || location.href) + ':ft';
+  var ftTotal = 300, ftRemaining = ftTotal, ftEndAt = 0, ftTimer = null;
+  var ftRecords = [];
+
+  function ftPad(n) { return n < 10 ? '0' + n : '' + n; }
+  function ftFmt(sec) {
+    var t = Math.max(0, sec), m = Math.floor(t / 60), s = Math.floor(t - m * 60);
+    return ftPad(m) + ':' + ftPad(s);
+  }
+  function ftPaint() {
+    ftClock.textContent = ftFmt(ftRemaining);
+    ftBox.classList.toggle('is-running', !!ftTimer);
+    ftBox.classList.toggle('is-low', ftRemaining > 0 && ftRemaining <= 30);
+    ftBox.classList.toggle('is-up', ftRemaining <= 0);
+  }
+  function ftStop() { if (ftTimer) { clearInterval(ftTimer); ftTimer = null; } }
+  function ftPlay() {
+    if (ftTimer) { return; }
+    if (ftRemaining <= 0) { ftRemaining = ftTotal; }
+    ftEndAt = Date.now() + ftRemaining * 1000;
+    ftTimer = setInterval(function () {
+      ftRemaining = (ftEndAt - Date.now()) / 1000;
+      if (ftRemaining <= 0) { ftRemaining = 0; ftTimeUp(); }
+      ftPaint();
+    }, 100);
+    ftBtnStart.hidden = true;
+    ftBtnPause.hidden = false;
+    ftPaint();
+  }
+  function ftPause() {
+    if (!ftTimer) { return; }
+    ftStop();
+    ftRemaining = Math.max(0, (ftEndAt - Date.now()) / 1000);
+    ftBtnPause.hidden = true;
+    ftBtnStart.hidden = false;
+    ftBtnStart.textContent = '继续';
+    ftPaint();
+  }
+  function ftRenderLog() {
+    ftLog.innerHTML = '';
+    if (!ftRecords.length) { ftLog.hidden = true; return; }
+    ftLog.hidden = false;
+    var best = null;
+    ftRecords.forEach(function (r) {
+      if (!r.up && (best === null || r.used < best)) { best = r.used; }
+    });
+    ftRecords.forEach(function (r, i) {
+      var chip = document.createElement('span');
+      chip.className = 'ft-rec' + (!r.up && r.used === best ? ' best' : '');
+      chip.textContent = '第 ' + (i + 1) + ' 次 用时 ' + ftFmt(r.used)
+        + (r.up ? ' · 时间到' : (r.used === best ? ' · 最佳' : ''));
+      ftLog.appendChild(chip);
+    });
+    var clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'ft-clear';
+    clear.textContent = '清空记录';
+    clear.addEventListener('click', function () { ftRecords = []; ftRenderLog(); });
+    ftLog.appendChild(clear);
+  }
+  function ftTimeUp() {
+    ftStop();
+    ftRecords.push({ used: ftTotal, up: true });
+    ftRenderLog();
+    ftBtnPause.hidden = true;
+    ftBtnStart.hidden = false;
+    ftBtnStart.textContent = '再来一次';
+    if (typeof toast === 'function') { toast('⏰ 倒计时结束'); }
+    ftPaint();
+  }
+  function ftDone() {
+    if (!ftTimer && ftRemaining >= ftTotal) { return; }
+    ftStop();
+    ftRecords.push({ used: Math.max(0, ftTotal - ftRemaining), up: false });
+    ftRenderLog();
+    ftBtnPause.hidden = true;
+    ftBtnStart.hidden = false;
+    ftBtnStart.textContent = '再计一次';
+    ftPaint();
+  }
+  function ftReset() {
+    ftStop();
+    ftRemaining = ftTotal;
+    ftBtnPause.hidden = true;
+    ftBtnStart.hidden = false;
+    ftBtnStart.textContent = '开始';
+    ftPaint();
+  }
+  function ftSetMinutes(min) {
+    var m = Math.round(Number(min));
+    if (!isFinite(m)) { m = 5; }
+    if (m < 1) { m = 1; }
+    if (m > 9) { m = 9; }
+    ftTotal = m * 60;
+    ftReset();
+    if (typeof toast === 'function') { toast('倒计时已设为 ' + m + ' 分钟'); }
+  }
+  function toggleFt() {
+    ftBox.hidden = !ftBox.hidden;
+    try { localStorage.setItem(ftKey + ':visible', ftBox.hidden ? '0' : '1'); } catch (err) {}
+  }
+  function ftOnSlide(i) {
+    var slide = slides[i];
+    if (!slide || !slide.hasAttribute('data-task-min')) { return; }
+    var min = parseInt(slide.getAttribute('data-task-min'), 10);
+    if (!min || ftTimer || ftRemaining !== ftTotal) { return; }
+    if (ftTotal !== min * 60) { ftSetMinutes(min); }
+  }
+
+  ftBtnStart.addEventListener('click', ftPlay);
+  ftBtnPause.addEventListener('click', ftPause);
+  ftBtnDone.addEventListener('click', ftDone);
+  ftBtnReset.addEventListener('click', ftReset);
+  document.getElementById('ftMinus').addEventListener('click', function () { ftSetMinutes(ftTotal / 60 - 1); });
+  document.getElementById('ftPlus').addEventListener('click', function () { ftSetMinutes(ftTotal / 60 + 1); });
+  document.getElementById('ftClose').addEventListener('click', toggleFt);
+  document.getElementById('timerToggle').addEventListener('click', toggleFt);
+
+  /* 拖动：按住标题栏移动，位置存浏览器本地；默认显示在放映区右侧 */
+  (function () {
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(ftKey + ':pos') || 'null'); } catch (err) { saved = null; }
+    /* 先按记忆的显隐状态恢复显示（默认显示），再定位，保证测得真实宽度 */
+    var hiddenSaved = false;
+    try { hiddenSaved = localStorage.getItem(ftKey + ':visible') === '0'; } catch (err) {}
+    ftBox.hidden = hiddenSaved;
+    if (saved && typeof saved.left === 'number' && typeof saved.top === 'number') {
+      ftBox.style.left = saved.left + 'px';
+      ftBox.style.top = saved.top + 'px';
+    } else {
+      ftBox.style.left = Math.max(12, window.innerWidth - ftBox.offsetWidth - 28) + 'px';
+      ftBox.style.top = Math.round(window.innerHeight * 0.38) + 'px';
+    }
+    ftBox.style.right = 'auto';
+    var drag = null;
+    ftHead.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('.ft-close')) { return; }
+      var rect = ftBox.getBoundingClientRect();
+      drag = { dx: e.clientX - rect.left, dy: e.clientY - rect.top };
+      try { ftHead.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+    ftHead.addEventListener('pointermove', function (e) {
+      if (!drag) { return; }
+      var x = Math.max(6, Math.min(window.innerWidth - ftBox.offsetWidth - 6, e.clientX - drag.dx));
+      var y = Math.max(6, Math.min(window.innerHeight - 40, e.clientY - drag.dy));
+      ftBox.style.left = x + 'px';
+      ftBox.style.top = y + 'px';
+    });
+    function ftDrop() {
+      if (!drag) { return; }
+      drag = null;
+      try {
+        localStorage.setItem(ftKey + ':pos', JSON.stringify({
+          left: parseFloat(ftBox.style.left), top: parseFloat(ftBox.style.top)
+        }));
+      } catch (err) {}
+    }
+    ftHead.addEventListener('pointerup', ftDrop);
+    ftHead.addEventListener('pointercancel', ftDrop);
+  })();
+  ftPaint();
+
+  /* ================= 选中文字直接修改 =================
+     在任意一页选中一段文字 → 浮出「✏️ 修改」→ 弹窗改写这段文字 → 保存。
+     修改按「页序 / 文字块序号」记在浏览器本地，翻页、刷新、重新打开都还在；
+     弹窗里的「还原本页」可撤销本页改动。 */
+  var editHint = document.getElementById('editHint');
+  var editLayer = document.getElementById('editLayer');
+  var editArea = document.getElementById('editArea');
+  var toastEl = document.getElementById('toast');
+  var editNode = null, editKey = null, editSlide = null;
+  var deckKey = 'tsd-deck:' + (location.pathname || location.href);
+  var originals = {};
+  var edits = {};
+  try { edits = JSON.parse(localStorage.getItem(deckKey + ':edits') || '{}') || {}; } catch (err) { edits = {}; }
+
+  function toast(msg) {
+    if (!toastEl) { return; }
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { toastEl.classList.remove('show'); }, 2000);
+  }
+
+  function remember() {
+    try { localStorage.setItem(deckKey + ':edits', JSON.stringify(edits)); return true; }
+    catch (err) { return false; }
+  }
+
+  function textNodesOf(slide) {
+    var out = [];
+    if (!slide || !document.createTreeWalker) { return out; }
+    var walker = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (n) {
+        if (!n.nodeValue || !n.nodeValue.trim()) { return NodeFilter.FILTER_REJECT; }
+        var p = n.parentElement;
+        if (!p) { return NodeFilter.FILTER_REJECT; }
+        if (p.closest('.notes, .katex, .math-block, .ft-timer, button, input, script, style, textarea')) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    }, false);
+    var n;
+    while ((n = walker.nextNode())) { out.push(n); }
+    return out;
+  }
+
+  function applySavedEdits() {
+    slides.forEach(function (slide, si) {
+      textNodesOf(slide).forEach(function (node, ni) {
+        var key = si + '/' + ni;
+        if (originals[key] === undefined) { originals[key] = node.nodeValue; }
+        if (typeof edits[key] === 'string' && edits[key] !== node.nodeValue) {
+          node.nodeValue = edits[key];
+        }
+      });
+    });
+  }
+
+  function updateHint() {
+    if (!editHint) { return; }
+    if (editLayer && !editLayer.hidden) { editHint.hidden = true; return; }
+    var sel = window.getSelection();
+    if (!sel || sel.isCollapsed || sel.rangeCount !== 1) { editHint.hidden = true; return; }
+    var range = sel.getRangeAt(0);
+    if (!range.toString().trim()) { editHint.hidden = true; return; }
+    var node = range.startContainer;
+    var el = node.nodeType === 1 ? node : node.parentElement;
+    if (!el || !el.closest) { editHint.hidden = true; return; }
+    var slide = el.closest('.slide');
+    if (!slide || !slide.classList.contains('active')) { editHint.hidden = true; return; }
+    if (el.closest('.math-block, .katex, .notes')) { editHint.hidden = true; return; }
+    if (node.nodeType !== 3) { editHint.hidden = true; return; }
+    var rect = range.getBoundingClientRect();
+    if (!rect.width && !rect.height) { editHint.hidden = true; return; }
+    editHint.style.left = Math.min(window.innerWidth - 80, Math.max(80, rect.left + rect.width / 2)) + 'px';
+    editHint.style.top = (rect.top > 54 ? rect.top - 42 : rect.bottom + 12) + 'px';
+    editHint.hidden = false;
+  }
+
+  function openEdit() {
+    var sel = window.getSelection();
+    if (!sel || sel.isCollapsed || sel.rangeCount !== 1) { return; }
+    var node = sel.getRangeAt(0).startContainer;
+    if (!node || node.nodeType !== 3) { return; }
+    var slide = node.parentElement && node.parentElement.closest('.slide');
+    if (!slide) { return; }
+    var nodes = textNodesOf(slide);
+    var ni = nodes.indexOf(node);
+    if (ni < 0) { return; }
+    editNode = node;
+    editSlide = slide;
+    editKey = slides.indexOf(slide) + '/' + ni;
+    if (originals[editKey] === undefined) { originals[editKey] = node.nodeValue; }
+    if (editHint) { editHint.hidden = true; }
+    if (editArea) { editArea.value = node.nodeValue; }
+    editLayer.hidden = false;
+    document.body.classList.add('edit-open');
+    setTimeout(function () { if (editArea) { editArea.focus(); editArea.select(); } }, 30);
+  }
+
+  function closeEdit() {
+    if (editLayer) { editLayer.hidden = true; }
+    document.body.classList.remove('edit-open');
+    editNode = null;
+    editKey = null;
+    editSlide = null;
+  }
+
+  function saveEdit() {
+    if (editNode && editArea && editKey) {
+      editNode.nodeValue = editArea.value;
+      edits[editKey] = editArea.value;
+      var ok = remember();
+      toast(ok ? '已修改，翻页或刷新后仍保留' : '已修改（当前浏览器不允许本地保存，刷新后会还原）');
+    }
+    closeEdit();
+  }
+
+  function revertPage() {
+    if (!editSlide) { closeEdit(); return; }
+    var si = slides.indexOf(editSlide);
+    var prefix = si + '/';
+    Object.keys(edits).forEach(function (k) { if (k.indexOf(prefix) === 0) { delete edits[k]; } });
+    textNodesOf(editSlide).forEach(function (node, ni) {
+      var key = si + '/' + ni;
+      if (typeof originals[key] === 'string') { node.nodeValue = originals[key]; }
+    });
+    remember();
+    toast('本页文字已还原');
+    closeEdit();
+  }
+
+  if (editHint) {
+    editHint.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+    editHint.addEventListener('click', openEdit);
+  }
+  if (editLayer) {
+    document.getElementById('editSave').addEventListener('click', saveEdit);
+    document.getElementById('editCancel').addEventListener('click', closeEdit);
+    document.getElementById('editRevert').addEventListener('click', revertPage);
+    editLayer.addEventListener('click', function (e) { if (e.target === editLayer) { closeEdit(); } });
+    editLayer.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); closeEdit(); }
+      else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveEdit(); }
+      e.stopPropagation();
+    });
+  }
+  var selDebounce = null;
+  document.addEventListener('selectionchange', function () {
+    clearTimeout(selDebounce);
+    selDebounce = setTimeout(updateHint, 120);
+  });
+  document.addEventListener('mousedown', function (e) {
+    if (editHint && !editHint.hidden && e.target !== editHint) { editHint.hidden = true; }
+  });
+
+  /* ================= 画笔批注（笔迹跟随页面） =================
+     画布铺满 1280×720 的放映舞台，笔迹按「页序」保存：翻页自动切换、缩放/全屏等比例跟随。
+     颜色红/蓝/黑/绿，三档粗细；橡皮按「整笔」擦除；支持撤销（Ctrl+Z）与清空本页。
+     笔迹存在浏览器本地（localStorage），重新打开课件仍在。 */
+  var inkCanvas = document.getElementById('inkCanvas');
+  var inkBar = document.getElementById('inkBar');
+  var penBtn = document.getElementById('penToggle');
+  var inkCtx = inkCanvas && inkCanvas.getContext ? inkCanvas.getContext('2d') : null;
+  var inkDpr = Math.max(1, Math.min(2, (window.devicePixelRatio || 1)));
+  var inkOn = false;
+  var inkEraserOn = false;
+  var inkDrawing = null;
+  var inkState = { color: '#dc2626', width: 6 };
+  var inkStrokes = {};
+  var inkUndoStack = {};
+  try { inkStrokes = JSON.parse(localStorage.getItem(deckKey + ':ink') || '{}') || {}; } catch (err) { inkStrokes = {}; }
+
+  function inkStrokesOf(i) {
+    if (!inkStrokes[i]) { inkStrokes[i] = []; }
+    return inkStrokes[i];
+  }
+  function inkPersist() {
+    try { localStorage.setItem(deckKey + ':ink', JSON.stringify(inkStrokes)); } catch (err) {}
+  }
+  function inkSnapshot(i) {
+    if (!inkUndoStack[i]) { inkUndoStack[i] = []; }
+    inkUndoStack[i].push(JSON.stringify(inkStrokesOf(i)));
+    if (inkUndoStack[i].length > 40) { inkUndoStack[i].shift(); }
+  }
+  function inkRedraw() {
+    if (!inkCtx) { return; }
+    inkCtx.setTransform(inkDpr, 0, 0, inkDpr, 0, 0);
+    inkCtx.clearRect(0, 0, 1280, 720);
+    inkCtx.lineCap = 'round';
+    inkCtx.lineJoin = 'round';
+    inkStrokesOf(idx).forEach(function (s) {
+      var pts = s.pts || [];
+      if (!pts.length) { return; }
+      inkCtx.strokeStyle = s.c;
+      inkCtx.fillStyle = s.c;
+      inkCtx.lineWidth = s.w;
+      if (pts.length === 1) {
+        inkCtx.beginPath();
+        inkCtx.arc(pts[0][0], pts[0][1], s.w / 2, 0, Math.PI * 2);
+        inkCtx.fill();
+        return;
+      }
+      inkCtx.beginPath();
+      inkCtx.moveTo(pts[0][0], pts[0][1]);
+      for (var k = 1; k < pts.length; k++) { inkCtx.lineTo(pts[k][0], pts[k][1]); }
+      inkCtx.stroke();
+    });
+  }
+  function inkSyncSize() {
+    if (!inkCanvas) { return; }
+    inkDpr = Math.max(1, Math.min(2, (window.devicePixelRatio || 1)));
+    inkCanvas.width = Math.round(1280 * inkDpr);
+    inkCanvas.height = Math.round(720 * inkDpr);
+    inkRedraw();
+  }
+  function inkPoint(e) {
+    var r = inkCanvas.getBoundingClientRect();
+    return [
+      (e.clientX - r.left) / (r.width || 1) * 1280,
+      (e.clientY - r.top) / (r.height || 1) * 720
+    ];
+  }
+  function inkHit(list, p) {
+    for (var k = list.length - 1; k >= 0; k--) {
+      var s = list[k];
+      var tol = Math.max(10, s.w * 1.1);
+      var pts = s.pts || [];
+      for (var j = 0; j < pts.length; j++) {
+        var dx = pts[j][0] - p[0];
+        var dy = pts[j][1] - p[1];
+        if (dx * dx + dy * dy <= tol * tol) { return k; }
+      }
+    }
+    return -1;
+  }
+  function setEraser(on) {
+    inkEraserOn = !!on;
+    document.body.classList.toggle('ink-eraser', inkEraserOn);
+    var btn = document.getElementById('inkEraser');
+    if (btn) { btn.classList.toggle('is-active', inkEraserOn); }
+  }
+  function setInkMode(on) {
+    inkOn = !!on;
+    document.body.classList.toggle('ink-on', inkOn);
+    if (inkBar) { inkBar.hidden = !inkOn; }
+    if (penBtn) { penBtn.classList.toggle('active', inkOn); }
+    if (inkOn) {
+      hideHint();
+      var sel = window.getSelection();
+      if (sel && sel.removeAllRanges) { sel.removeAllRanges(); }
+      inkRedraw();
+      toast('画笔已打开：直接书写批注，按 D 或「完成」退出');
+    } else {
+      setEraser(false);
+    }
+  }
+  function toggleInk() { setInkMode(!inkOn); }
+  function inkUndo() {
+    var stack = inkUndoStack[idx];
+    if (!stack || !stack.length) { toast('本页没有可撤销的笔迹'); return; }
+    var prev = stack.pop();
+    try { inkStrokes[idx] = JSON.parse(prev); } catch (err) { inkStrokes[idx] = []; }
+    inkRedraw();
+    inkPersist();
+  }
+  function inkClear() {
+    if (!inkStrokesOf(idx).length) { toast('本页还没有笔迹'); return; }
+    inkSnapshot(idx);
+    inkStrokes[idx] = [];
+    inkRedraw();
+    inkPersist();
+    toast('已清空本页笔迹');
+  }
+  if (inkCanvas) {
+    inkCanvas.addEventListener('pointerdown', function (e) {
+      if (!inkOn) { return; }
+      e.preventDefault();
+      if (inkCanvas.setPointerCapture) {
+        try { inkCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      var p = inkPoint(e);
+      var list = inkStrokesOf(idx);
+      if (inkEraserOn) {
+        var hit = inkHit(list, p);
+        if (hit >= 0) { inkSnapshot(idx); list.splice(hit, 1); inkRedraw(); inkPersist(); }
+        inkDrawing = { erase: true };
+        return;
+      }
+      inkSnapshot(idx);
+      inkDrawing = { stroke: { c: inkState.color, w: inkState.width, pts: [p] } };
+      list.push(inkDrawing.stroke);
+      inkRedraw();
+    });
+    inkCanvas.addEventListener('pointermove', function (e) {
+      if (!inkOn || !inkDrawing) { return; }
+      var p = inkPoint(e);
+      if (inkDrawing.erase) {
+        var list = inkStrokesOf(idx);
+        var hit = inkHit(list, p);
+        if (hit >= 0) { inkSnapshot(idx); list.splice(hit, 1); inkRedraw(); inkPersist(); }
+        return;
+      }
+      var pts = inkDrawing.stroke.pts;
+      var last = pts[pts.length - 1];
+      if (Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) < 1) { return; }
+      pts.push(p);
+      inkRedraw();
+    });
+    ['pointerup', 'pointercancel'].forEach(function (evt) {
+      inkCanvas.addEventListener(evt, function () {
+        if (inkDrawing) { inkDrawing = null; inkPersist(); }
+      });
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.ink-swatch'), function (el) {
+    el.addEventListener('click', function () {
+      inkState.color = el.getAttribute('data-color') || '#dc2626';
+      Array.prototype.forEach.call(document.querySelectorAll('.ink-swatch'), function (s) {
+        s.classList.toggle('is-active', s === el);
+      });
+      setEraser(false);
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.ink-width'), function (el) {
+    el.addEventListener('click', function () {
+      inkState.width = parseFloat(el.getAttribute('data-width')) || 6;
+      Array.prototype.forEach.call(document.querySelectorAll('.ink-width'), function (s) {
+        s.classList.toggle('is-active', s === el);
+      });
+    });
+  });
+  if (document.getElementById('inkEraser')) {
+    document.getElementById('inkEraser').addEventListener('click', function () { setEraser(!inkEraserOn); });
+  }
+  if (document.getElementById('inkUndo')) {
+    document.getElementById('inkUndo').addEventListener('click', inkUndo);
+  }
+  if (document.getElementById('inkClear')) {
+    document.getElementById('inkClear').addEventListener('click', inkClear);
+  }
+  if (document.getElementById('inkDone')) {
+    document.getElementById('inkDone').addEventListener('click', function () { setInkMode(false); });
+  }
+  if (penBtn) { penBtn.addEventListener('click', toggleInk); }
+  inkSyncSize();
+
+  /* 公式渲染（KaTeX 或降级方案）完成后再应用保存的文字修改，保证文字块序号稳定 */
+  onMathReady(applySavedEdits);
+})();
+</script>
+</body>
+</html>

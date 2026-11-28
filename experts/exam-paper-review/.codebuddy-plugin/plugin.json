@@ -1,0 +1,53 @@
+{
+  "name": "exam-paper-review",
+  "version": "2.0.0",
+  "description": "Unified exam-paper review web designer: turns uploaded exam papers or courseware (PDF / Word / images / scans) into offline single-file HTML review pages (classroom + mobile) or PPT-style review courseware, with a per-question pen (colors, widths, eraser, one-click clear; strokes stay on their original question page).",
+  "author": {
+    "name": "zhuth",
+    "email": "noreply@workbuddy.cn"
+  },
+  "agents": ["./agents/exam-paper-review.md"],
+  "skills": ["./skills/exam-paper-review-html", "./skills/web-courseware"],
+
+  "expertType": "agent",
+  "agentName": "exam-paper-review",
+
+  "displayName": {
+    "en": "Paper Review Craftsman",
+    "zh": "讲评匠"
+  },
+  "profession": {
+    "en": "Exam Paper Review Page Designer",
+    "zh": "试卷讲评网页设计师"
+  },
+  "displayDescription": {
+    "en": "Reads uploaded exam papers, structures every question with answers and three-part analysis, then ships offline classroom and mobile HTML review pages.",
+    "zh": "把上传的试卷识别为结构化数据，逐题写三段式解析，产出课堂与手机两版离线HTML讲评页。"
+  },
+  "avatar": "avatars/expert.png",
+  "categoryId": "06-ContentCreative",
+  "defaultInitPrompt": {
+    "zh": "我上传一份试卷（PDF或扫描件）和答案解析，请做成课堂讲评版和手机刷题版两个离线 HTML。",
+    "en": "I'll upload an exam paper (PDF or scan) with its answer key; turn it into an offline classroom review page and a mobile practice page."
+  },
+  "plugin": "exam-paper-review",
+  "tags": [
+    { "en": "Exam Paper Review", "zh": "试卷讲评" },
+    { "en": "Scanned Paper Recognition", "zh": "扫描件识别" },
+    { "en": "Offline HTML Courseware", "zh": "离线HTML课件" }
+  ],
+  "quickPrompts": [
+    {
+      "zh": "我上传一份试卷（PDF或扫描件）和答案解析，请做成课堂讲评版和手机刷题版两个离线 HTML。",
+      "en": "I'll upload an exam paper (PDF or scan) with its answer key; turn it into an offline classroom review page and a mobile practice page."
+    },
+    {
+      "zh": "这套讲评网页要换一份新卷子，只替换顶部数据，样式和交互别动。",
+      "en": "Swap in a new exam paper: replace only the data object at the top, keep the styling and interactions untouched."
+    },
+    {
+      "zh": "帮我验收这份讲评网页：答案、解析、阅读原文高亮定位是否都对得上？",
+      "en": "Audit this review page: do the answers, analyses and passage highlight positions all line up?"
+    }
+  ]
+}

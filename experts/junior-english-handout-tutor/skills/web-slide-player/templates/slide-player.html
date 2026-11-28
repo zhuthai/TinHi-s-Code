@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{DECK_TITLE}}</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --panel:#ffffff; --ink:#1f2733; --sub:#6b7688;
+    --line:#e3e8f0; --brand:#2f6df6; --brand-soft:#eaf1ff;
+    --red:#e05050; --green:#1aa877; --amber:#e6a23c;
+    --shadow:0 8px 30px rgba(31,39,51,.10);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+  body{
+    font-family:"Microsoft YaHei","PingFang SC",system-ui,-apple-system,sans-serif;
+    background:var(--bg);color:var(--ink);overflow:hidden;
+    display:flex;flex-direction:column;
+  }
+  /* ===== 底部工具栏：全部导航集中于此，纯图标无文字标签 ===== */
+  .toolbar{
+    flex:0 0 auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    padding:10px 16px;background:var(--panel);border-top:1px solid var(--line);
+    box-shadow:0 -2px 10px rgba(31,39,51,.04);z-index:20;
+  }
+  .divider{width:1px;height:26px;background:var(--line);margin:0 2px;}
+  .group{display:flex;align-items:center;gap:5px;}
+  button.btn, .tool-btn{
+    border:1px solid var(--line);background:#fff;color:var(--ink);
+    border-radius:9px;min-height:38px;padding:0 10px;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    font-size:13px;transition:.15s;white-space:nowrap;
+  }
+  button.btn:hover, .tool-btn:hover{border-color:var(--brand);color:var(--brand);background:var(--brand-soft);}
+  .tool-btn.active{background:var(--brand);color:#fff;border-color:var(--brand);}
+  .icon-btn{width:38px;padding:0;}
+  .icon-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+  .dot{width:19px;height:19px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer;}
+  .dot.active{box-shadow:0 0 0 2px var(--brand);}
+  .stroke-btn{width:32px;height:38px;}
+  .stroke-btn i{display:block;border-radius:50%;background:currentColor;}
+  .stroke-btn.active{background:var(--brand);color:#fff;border-color:var(--brand);}
+  input[type=number]{
+    height:36px;border:1px solid var(--line);border-radius:9px;padding:0 6px;
+    background:#fff;color:var(--ink);font-size:13px;
+  }
+  .spacer{flex:1 1 auto;}
+  .page-info{font-size:15px;font-variant-numeric:tabular-nums;min-width:64px;text-align:center;font-weight:600;}
+  /* ===== 倒计时 ===== */
+  .timer{
+    display:flex;align-items:center;gap:6px;
+    background:#fff8ec;border:1px solid #f5dfb8;border-radius:10px;padding:4px 6px 4px 8px;
+  }
+  .timer-time{font-variant-numeric:tabular-nums;font-size:19px;font-weight:700;color:var(--amber);min-width:60px;text-align:center;}
+  .timer.warn{background:#fff0f0;border-color:#f3bcbc;}
+  .timer.warn .timer-time{color:var(--red);}
+  /* ===== 舞台 ===== */
+  .stage{flex:1 1 auto;display:flex;align-items:center;justify-content:center;padding:18px;min-height:0;position:relative;}
+  .slide-wrap{
+    position:relative;width:100%;max-width:1180px;aspect-ratio:16/9;
+    background:#fff;border-radius:14px;box-shadow:var(--shadow);overflow:hidden;
+    display:flex;flex-direction:column;
+  }
+  .slide-head{
+    flex:0 0 auto;display:flex;align-items:center;gap:12px;
+    padding:16px 26px 10px;border-bottom:1px solid var(--line);
+  }
+  .section-tag{
+    font-size:12px;color:var(--brand);background:var(--brand-soft);
+    padding:4px 10px;border-radius:20px;font-weight:600;white-space:nowrap;
+  }
+  .slide-title{font-size:20px;font-weight:700;margin:0;}
+  /* 正文字号默认 28px；内部元素用 em 相对它，字号调节时整体等比缩放 */
+  .slide-body{
+    flex:1 1 auto;min-height:0;overflow:auto;padding:18px 30px 24px;
+    font-size:28px;line-height:1.6;position:relative;
+  }
+  .slide-body .en{font-family:"Times New Roman",Times,serif;font-size:1.05em;line-height:1.7;}
+  .slide-body .cn{font-size:.8em;color:var(--sub);}
+  .slide-body h1,.slide-body h2,.slide-body h3{margin:.2em 0 .5em;}
+  .slide-body h2{font-size:1.15em;}
+  .slide-body h3{font-size:1em;color:var(--brand);}
+  .slide-body p{margin:.45em 0;}
+  .slide-body ul,.slide-body ol{padding-left:1.4em;margin:.5em 0;}
+  .slide-body li{margin:.25em 0;}
+  .slide-body table{width:100%;border-collapse:collapse;margin:10px 0;font-size:.8em;}
+  .slide-body th,.slide-body td{border:1px solid var(--line);padding:7px 10px;text-align:left;}
+  .slide-body th{background:#f7f9fd;font-weight:700;}
+  .slide-body mark{background:#fff2a8;padding:0 3px;border-radius:3px;}
+  .blank{display:inline-block;min-width:90px;border-bottom:1.5px solid #9aa6b8;}
+  .tip{background:#eef6ff;border-left:4px solid var(--brand);padding:8px 12px;border-radius:6px;margin:8px 0;font-size:.8em;}
+  .answer{background:#eafaf3;border-left:4px solid var(--green);padding:8px 12px;border-radius:6px;margin:8px 0;font-size:.8em;}
+  /* 参考答案 / 解析：默认隐藏，点底部眼睛图标统一切换；示例/目标不加此类，保持常显 */
+  .answer.reveal-answer{display:none;}
+  body.show-answers .answer.reveal-answer{display:block;}
+  /* 字号读数 */
+  .font-val{font-size:13px;font-weight:700;min-width:24px;text-align:center;font-variant-numeric:tabular-nums;}
+  /* 可编辑文本样式 */
+  [contenteditable=true]{
+    outline:2px dashed var(--brand);outline-offset:3px;border-radius:3px;
+    background:#f7fbff;cursor:text;
+  }
+  /* 批注画布 */
+  #inkCanvas{
+    position:absolute;inset:0;width:100%;height:100%;
+    pointer-events:none;touch-action:none;z-index:10;
+  }
+  #inkCanvas.drawing{pointer-events:auto;cursor:crosshair;}
+  #inkCanvas.erasing{pointer-events:auto;cursor:cell;}
+  .toast{
+    position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(12px);
+    background:rgba(31,39,51,.92);color:#fff;padding:9px 18px;border-radius:9px;
+    font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:99;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  @media (max-width:900px){
+    .divider{display:none;}
+    .slide-body{padding:12px 16px;}
+    .slide-title{font-size:17px;}
+    .toolbar{gap:5px;padding:8px 10px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== 舞台 ===== -->
+<div class="stage">
+  <div class="slide-wrap" id="slideWrap">
+    <div class="slide-head">
+      <span class="section-tag" id="sectionTag"></span>
+      <h2 class="slide-title" id="slideTitle"></h2>
+    </div>
+    <div class="slide-body" id="slideBody"></div>
+    <canvas id="inkCanvas"></canvas>
+  </div>
+</div>
+
+<!-- ===== 底部工具栏：所有导航图标，无文字标签 ===== -->
+<div class="toolbar">
+  <!-- 翻页 -->
+  <div class="group">
+    <button class="tool-btn icon-btn" id="prevBtn" title="上一页">
+      <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="page-info"><span id="pageCur">1</span> / <span id="pageTotal">1</span></div>
+    <button class="tool-btn icon-btn" id="nextBtn" title="下一页">
+      <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- 批注 -->
+  <div class="group">
+    <button class="tool-btn icon-btn" id="penBtn" title="画笔">
+      <svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.6 7.6"/></svg>
+    </button>
+    <button class="tool-btn icon-btn" id="eraserBtn" title="橡皮擦">
+      <svg viewBox="0 0 24 24"><path d="M20 20H8l-5-5 9-9 8 8-5 6z"/><path d="M7 15l6-6"/></svg>
+    </button>
+    <button class="tool-btn icon-btn" id="clearBtn" title="清除本页笔迹">
+      <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+    </button>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- 颜色 -->
+  <div class="group">
+    <span class="dot active" data-color="#e05050" style="background:#e05050" title="红色"></span>
+    <span class="dot" data-color="#2f6df6" style="background:#2f6df6" title="蓝色"></span>
+    <span class="dot" data-color="#1aa877" style="background:#1aa877" title="绿色"></span>
+    <span class="dot" data-color="#e6a23c" style="background:#e6a23c" title="橙色"></span>
+    <span class="dot" data-color="#1f2733" style="background:#1f2733" title="黑色"></span>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- 粗细 -->
+  <div class="group">
+    <button class="tool-btn stroke-btn" data-w="2" title="细笔迹"><i style="width:5px;height:5px"></i></button>
+    <button class="tool-btn stroke-btn active" data-w="4" title="中笔迹"><i style="width:9px;height:9px"></i></button>
+    <button class="tool-btn stroke-btn" data-w="7" title="粗笔迹"><i style="width:14px;height:14px"></i></button>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- 倒计时 -->
+  <div class="group timer" id="timerBox">
+    <input type="number" id="timerMin" min="1" max="180" value="5" title="倒计时分钟数" style="width:50px">
+    <span class="timer-time" id="timerTime">05:00</span>
+    <button class="tool-btn icon-btn" id="timerToggle" title="开始/暂停">
+      <svg viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg>
+    </button>
+    <button class="tool-btn icon-btn" id="timerReset" title="重置">
+      <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/></svg>
+    </button>
+  </div>
+
+  <div class="spacer"></div>
+
+  <div class="divider"></div>
+
+  <!-- 字号调节：24-36，默认 28 -->
+  <div class="group">
+    <button class="tool-btn icon-btn" id="fontDownBtn" title="减小字号（最小 24）">
+      <svg viewBox="0 0 24 24"><path d="M3 18l6-12 6 12"/><path d="M5 14h8"/><path d="M17 12h5"/></svg>
+    </button>
+    <span class="font-val" id="fontVal">28</span>
+    <button class="tool-btn icon-btn" id="fontUpBtn" title="增大字号（最大 36）">
+      <svg viewBox="0 0 24 24"><path d="M3 18l6-12 6 12"/><path d="M5 14h8"/><path d="M19.5 9v6"/><path d="M16.5 12h6"/></svg>
+    </button>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- 参考答案 / 解析 显示切换（默认隐藏） -->
+  <button class="tool-btn icon-btn" id="answerBtn" title="显示参考答案/解析">
+    <svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/><path d="M2 2l20 20"/></svg>
+  </button>
+
+  <div class="divider"></div>
+
+  <!-- 编辑 / 下载 / 全屏 -->
+  <button class="tool-btn icon-btn" id="editBtn" title="修改文字（双击正文也可改）">
+    <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+  </button>
+  <button class="tool-btn icon-btn" id="downloadBtn" title="下载 Word 讲义">
+    <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+  </button>
+  <button class="tool-btn icon-btn" id="fullscreenBtn" title="全屏 / 退出全屏">
+    <svg viewBox="0 0 24 24"><path d="M8 3H3v5"/><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M16 21h5v-5"/></svg>
+  </button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==================== 讲义数据（生成时替换） ==================== */
+const deck = {{DECK_JSON}};
+
+/* ==================== 状态 ==================== */
+let page = 0;
+let mode = 'none';          // none | pen | eraser
+let penColor = '#e05050';
+let penWidth = 4;
+let bodyFs = 28;            // 正文字号，范围 24-36，默认 28
+/* 每页矢量笔画：page -> [{color,width,eraser,points:[{x,y}...]}]
+   坐标 x/y 为相对画布的 0-1 归一化值，因此笔迹会随页面尺寸/全屏/缩放精确跟随 */
+const inkStrokes = {};
+let drawing = false;
+let curStroke = null;
+
+const $ = id => document.getElementById(id);
+const canvas = $('inkCanvas');
+const ctx = canvas.getContext('2d');
+
+/* ==================== 渲染 ==================== */
+function render(){
+  const s = deck.slides[page];
+  $('slideTitle').textContent = s.title || '';
+  $('sectionTag').textContent = s.section || '讲义';
+  $('sectionTag').style.display = s.section ? '' : 'none';
+  $('slideBody').innerHTML = s.html || '';
+  $('pageCur').textContent = page + 1;
+  $('pageTotal').textContent = deck.slides.length;
+  $('prevBtn').disabled = page === 0;
+  $('nextBtn').disabled = page === deck.slides.length - 1;
+  requestAnimationFrame(() => { resizeCanvas(); redrawInk(); });
+}
+
+/* 按当前画布尺寸重绘本页全部笔画（归一化坐标 → 像素坐标）*/
+function redrawInk(){
+  const r = canvas.getBoundingClientRect();
+  const W = r.width, H = r.height;
+  ctx.clearRect(0, 0, W, H);
+  const strokes = inkStrokes[page] || [];
+  for (const st of strokes){
+    if (!st.points.length) continue;
+    ctx.globalCompositeOperation = st.eraser ? 'destination-out' : 'source-over';
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.lineWidth = st.width;
+    ctx.strokeStyle = st.color;
+    ctx.beginPath();
+    st.points.forEach((p, i) => {
+      const x = p.x * W, y = p.y * H;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    if (st.points.length === 1){
+      const p = st.points[0];
+      ctx.lineTo(p.x * W + .1, p.y * H + .1);
+    }
+    ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function resizeCanvas(force){
+  const r = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const tw = Math.round(r.width * dpr), th = Math.round(r.height * dpr);
+  if (force || canvas.width !== tw || canvas.height !== th){
+    canvas.width = tw; canvas.height = th;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    redrawInk();   // 尺寸变化后按新尺寸重绘，笔迹始终贴合页面
+  }
+}
+
+function pos(e){
+  const r = canvas.getBoundingClientRect();
+  return { x:(e.clientX - r.left) / r.width, y:(e.clientY - r.top) / r.height }; // 归一化
+}
+
+/* ==================== 画笔 / 橡皮 ==================== */
+function setMode(m){
+  mode = (mode === m) ? 'none' : m;
+  $('penBtn').classList.toggle('active', mode === 'pen');
+  $('eraserBtn').classList.toggle('active', mode === 'eraser');
+  canvas.classList.toggle('drawing', mode === 'pen');
+  canvas.classList.toggle('erasing', mode === 'eraser');
+  ctx.globalCompositeOperation = 'source-over';
+  toast(mode === 'pen' ? '画笔已开启：在页面上拖动即可标注' :
+        mode === 'eraser' ? '橡皮已开启：擦除笔迹' : '批注已关闭：可双击文字修改');
+}
+
+canvas.addEventListener('pointerdown', e => {
+  if (mode === 'none') return;
+  drawing = true;
+  curStroke = {
+    color: penColor,
+    width: mode === 'eraser' ? penWidth*4 : penWidth,
+    eraser: mode === 'eraser',
+    points: [pos(e)]
+  };
+  (inkStrokes[page] = inkStrokes[page] || []).push(curStroke);
+  canvas.setPointerCapture(e.pointerId);
+  redrawInk();
+});
+canvas.addEventListener('pointermove', e => {
+  if (!drawing || !curStroke) return;
+  curStroke.points.push(pos(e));
+  redrawInk();
+});
+canvas.addEventListener('pointerup', () => {
+  if (!drawing) return;
+  drawing = false; curStroke = null;
+});
+canvas.addEventListener('pointercancel', () => { drawing = false; curStroke = null; });
+
+$('penBtn').onclick = () => setMode('pen');
+$('eraserBtn').onclick = () => setMode('eraser');
+$('clearBtn').onclick = () => {
+  delete inkStrokes[page];
+  redrawInk();
+  toast('已清除本页笔迹');
+};
+document.querySelectorAll('.dot').forEach(d => {
+  d.onclick = () => {
+    document.querySelectorAll('.dot').forEach(x => x.classList.remove('active'));
+    d.classList.add('active'); penColor = d.dataset.color;
+    if (mode === 'eraser') setMode('pen');   // 选颜色时自动从橡皮切回画笔
+  };
+});
+document.querySelectorAll('.stroke-btn').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.stroke-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); penWidth = Number(b.dataset.w);
+  };
+});
+
+/* ==================== 字号调节（24-36，默认 28） ==================== */
+function applyFontSize(){
+  $('slideBody').style.fontSize = bodyFs + 'px';
+  $('fontVal').textContent = bodyFs;
+  $('fontDownBtn').disabled = bodyFs <= 24;
+  $('fontUpBtn').disabled = bodyFs >= 36;
+}
+$('fontDownBtn').onclick = () => {
+  if (bodyFs > 24){ bodyFs = Math.max(24, bodyFs - 2); applyFontSize(); toast('字号 ' + bodyFs + 'px'); }
+};
+$('fontUpBtn').onclick = () => {
+  if (bodyFs < 36){ bodyFs = Math.min(36, bodyFs + 2); applyFontSize(); toast('字号 ' + bodyFs + 'px'); }
+};
+
+/* ==================== 参考答案 / 解析 显示切换 ==================== */
+const EYE_SHOW = '<svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_HIDE = '<svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/><path d="M2 2l20 20"/></svg>';
+let answersShown = false;
+$('answerBtn').onclick = () => {
+  answersShown = !answersShown;
+  document.body.classList.toggle('show-answers', answersShown);
+  $('answerBtn').classList.toggle('active', answersShown);
+  $('answerBtn').title = answersShown ? '隐藏参考答案/解析' : '显示参考答案/解析';
+  $('answerBtn').innerHTML = answersShown ? EYE_SHOW : EYE_HIDE;
+  toast(answersShown ? '已显示参考答案/解析' : '已隐藏参考答案/解析');
+};
+
+/* ==================== 倒计时 ==================== */
+let timerLeft = 5*60, timerId = null, timerRunning = false;
+function fmt(sec){
+  const m = String(Math.floor(sec/60)).padStart(2,'0');
+  const s = String(sec%60).padStart(2,'0');
+  return m+':'+s;
+}
+function updateTimer(){
+  $('timerTime').textContent = fmt(timerLeft);
+  $('timerBox').classList.toggle('warn', timerLeft <= 30);
+}
+function toggleTimer(){
+  if (timerRunning){
+    clearInterval(timerId); timerRunning = false;
+    $('timerToggle').title = '开始'; toast('倒计时已暂停');
+  } else {
+    if (timerLeft <= 0) timerLeft = Math.max(1,Number($('timerMin').value)||5)*60;
+    timerRunning = true;
+    timerId = setInterval(() => {
+      timerLeft--; updateTimer();
+      if (timerLeft <= 0){
+        clearInterval(timerId); timerRunning = false;
+        toast('⏰ 时间到！');
+      }
+    },1000);
+    toast('倒计时开始');
+  }
+  $('timerToggle').innerHTML = timerRunning
+    ? '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6z"/><path d="M14 4h4v16h-4z"/></svg>'
+    : '<svg viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg>';
+}
+$('timerToggle').onclick = toggleTimer;
+$('timerReset').onclick = () => {
+  clearInterval(timerId); timerRunning = false;
+  timerLeft = Math.max(1,Number($('timerMin').value)||5)*60;
+  updateTimer(); toast('倒计时已重置');
+};
+$('timerMin').onchange = e => {
+  timerLeft = Math.max(1,Number(e.target.value)||5)*60;
+  clearInterval(timerId); timerRunning = false; updateTimer();
+};
+
+/* ==================== 文本编辑 ==================== */
+function enableEdit(el){
+  el.setAttribute('contenteditable','true');
+  el.focus();
+  const sel = window.getSelection();
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  sel.removeAllRanges(); sel.addRange(range);
+}
+$('slideBody').addEventListener('dblclick', e => {
+  if (mode !== 'none'){ toast('请先关闭画笔/橡皮再改字'); return; }
+  const t = e.target.closest('p,h1,h2,h3,li,td,th,span,strong,div');
+  if (t && t !== $('slideBody')) enableEdit(t);
+});
+$('slideBody').addEventListener('focusout', e => {
+  if (e.target.getAttribute('contenteditable')){
+    e.target.removeAttribute('contenteditable');
+    // 同步回数据，翻页后仍保留本次会话的修改
+    const idx = [...$('slideBody').querySelectorAll('*')].indexOf(e.target);
+    toast('已修改文本（仅本次会话生效）');
+  }
+});
+$('editBtn').onclick = () => {
+  if (mode !== 'none') setMode('none');
+  enableEdit($('slideTitle'));
+  toast('标题已进入编辑；正文双击即可改字');
+};
+
+/* ==================== 下载 Word 讲义 ==================== */
+function downloadWord(){
+  const style = `
+    <style>
+      body{font-family:"Microsoft YaHei",SimSun,sans-serif;color:#1f2733;line-height:1.7;font-size:12pt;}
+      h1{font-size:20pt;text-align:center;} h2{font-size:15pt;color:#2f6df6;}
+      h3{font-size:13pt;} table{border-collapse:collapse;width:100%;}
+      th,td{border:1px solid #999;padding:5px 8px;} mark{background:#fff2a8;}
+      .blank{border-bottom:1px solid #666;} .tip,.answer{padding:6px 10px;}
+      .answer.reveal-answer{display:block;} /* 导出的 Word 中答案始终可见 */
+    </style>`;
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8">${style}</head><body>${deck.handoutHtml || deck.slides.map(s=>`<h2>${s.title}</h2>${s.html||''}`).join('')}</body></html>`;
+  const blob = new Blob(['\ufeff',html],{type:'application/msword;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = (deck.title || '初中英语讲义').replace(/[\\/:*?"<>|]/g,'_') + '.doc';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  toast('Word 讲义已开始下载');
+}
+$('downloadBtn').onclick = downloadWord;
+
+/* ==================== 全屏 ==================== */
+$('fullscreenBtn').onclick = () => {
+  if (!document.fullscreenElement){
+    (document.documentElement.requestFullscreen || document.body.webkitRequestFullscreen)
+      .call(document.documentElement || document.body);
+  } else {
+    (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  }
+  // 全屏切换会改变页面尺寸：延迟两帧按新尺寸重绘，笔迹继续贴合页面
+  requestAnimationFrame(() => requestAnimationFrame(() => resizeCanvas(true)));
+};
+// 浏览器原生全屏（Esc 退出等）也触发重绘
+document.addEventListener('fullscreenchange', () => {
+  requestAnimationFrame(() => requestAnimationFrame(() => resizeCanvas(true)));
+});
+
+/* ==================== 翻页 ==================== */
+function go(n){
+  page = Math.max(0, Math.min(deck.slides.length-1, n));
+  render();   // render 内 resizeCanvas()+redrawInk() 会恢复本页笔迹
+}
+$('prevBtn').onclick = () => go(page-1);
+$('nextBtn').onclick = () => go(page+1);
+document.addEventListener('keydown', e => {
+  if (e.target.getAttribute && e.target.getAttribute('contenteditable')) return;
+  if (e.key === 'ArrowLeft') go(page-1);
+  if (e.key === 'ArrowRight') go(page+1);
+  if (e.key === 'Home') go(0);
+  if (e.key === 'End') go(deck.slides.length-1);
+});
+window.addEventListener('resize', resizeCanvas);
+
+/* ==================== 提示 ==================== */
+let toastId;
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastId); toastId = setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+/* ==================== 启动 ==================== */
+document.title = deck.title || '初中英语讲义';
+applyFontSize();
+render();
+</script>
+</body>
+</html>

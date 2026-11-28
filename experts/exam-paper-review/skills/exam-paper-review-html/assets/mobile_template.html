@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>手机刷题版</title>
+<style>
+  :root{
+    --navy:#173e6b; --orange:#e8792b; --ink:#20303f; --muted:#6b7a8a;
+    --line:#dfe6ee; --bg:#f4f7fb; --ok:#1e8e5a; --ok-bg:#e8f6ee;
+    --no:#d64545; --no-bg:#fdecec; --hl:#fff0c9;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none !important}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+       font-size:17px;line-height:1.75;padding-bottom:96px}
+  header{position:sticky;top:0;z-index:10;background:#fff;border-bottom:3px solid var(--navy);
+         padding:10px 16px;box-shadow:0 2px 8px rgba(23,62,107,.06)}
+  .htop{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .htop h1{font-size:16px;color:var(--navy);margin:0;overflow:hidden;flex:1 1 auto;
+           text-overflow:ellipsis;white-space:nowrap}
+  .htop .pg{font-size:15px;color:var(--orange);white-space:nowrap;font-weight:600}
+  .fs{min-height:36px;border:1px solid var(--navy);background:#fff;color:var(--navy);
+      border-radius:18px;padding:2px 12px;font-size:14px;font-weight:700;cursor:pointer;
+      white-space:nowrap;flex:none}
+  .fs:active{background:var(--navy);color:#fff}
+  .bar{height:6px;background:#e7edf4;border-radius:6px;overflow:hidden;margin-top:6px}
+  .bar i{display:block;height:100%;background:var(--orange);width:0;transition:width .2s}
+  main{max-width:640px;margin:0 auto;padding:14px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 15px;
+        box-shadow:0 2px 10px rgba(23,62,107,.05);margin-bottom:12px}
+  .ab-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .ab-head strong{font-size:16px;color:var(--navy)}
+  .ab-head span{font-size:13px;color:var(--muted);text-align:right}
+  .ab-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .ab-row button,.ab-row select{min-height:44px;border:1px solid var(--navy);background:#fff;
+       color:var(--navy);border-radius:9px;padding:8px 12px;font-size:15px;cursor:pointer}
+  .ab-row button.play{background:var(--navy);color:#fff;min-width:80px}
+  #seekBar{width:100%;margin:12px 0 2px;accent-color:var(--orange);height:28px}
+  .ab-time{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}
+  .ab-segs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .ab-segs button{border:1px solid var(--line);background:#fbfcfe;border-radius:7px;
+                  padding:6px 10px;font-size:14px;color:var(--navy);cursor:pointer;min-height:36px}
+  .ab-note{color:var(--muted);font-size:12px;margin-top:8px;line-height:1.5}
+  .qhead{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .qno{background:var(--navy);color:#fff;border-radius:6px;padding:1px 10px;font-size:16px;font-weight:700}
+  .qtype{color:var(--muted);font-size:14px}
+  .stem{font-size:18px;line-height:1.85;margin-bottom:16px}
+  .stem img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+  /* 理科公式：生成期已用 scripts/tex2mathml.mjs 预渲染为 MathML，运行时零依赖 */
+  .stem math,.opt math,.analysis math,.answerbox math,.panel .body math{font-size:1.08em}
+  math[display="block"]{display:block;margin:8px 0;text-align:center}
+  .tex-fallback{font-family:Consolas,"Courier New",monospace;background:#f1f4f8;
+      border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:.92em}
+  .options{display:flex;flex-direction:column;gap:10px}
+  .opt{width:100%;text-align:left;min-height:54px;border:1px solid var(--line);background:#fbfcfe;
+       border-radius:10px;padding:12px 14px;font-size:17px;color:var(--ink);cursor:pointer;line-height:1.5}
+  .opt.correct{background:var(--ok-bg);border:2px solid var(--ok);color:#12663f}
+  .opt.wrong{background:var(--no-bg);border:2px solid var(--no);color:#a52f2f}
+  .feedback{border-radius:9px;padding:10px 14px;margin-top:14px;font-size:16px}
+  .feedback.ok{background:var(--ok-bg);color:#12663f}
+  .feedback.no{background:var(--no-bg);color:#a52f2f}
+  .feedback.plain{background:#f1f4f8;color:var(--muted)}
+  .selfcheck{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .selfcheck span{color:var(--muted);font-size:15px}
+  .selfcheck button{min-height:44px;border:1px solid var(--navy);background:#fff;color:var(--navy);
+        border-radius:8px;padding:8px 14px;font-size:15px;cursor:pointer}
+  .selfcheck button.on{background:var(--navy);color:#fff}
+  .answerbox{margin-top:12px;background:#fff8ef;border-left:4px solid var(--orange);
+             border-radius:7px;padding:10px 14px;font-size:17px}
+  .panel{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+  .panel button.toggle{width:100%;min-height:48px;border:1px solid var(--navy);background:#fff;
+        color:var(--navy);border-radius:9px;font-size:16px;cursor:pointer}
+  .panel .body{background:#f7fafd;border:1px solid var(--line);border-radius:9px;
+        padding:12px 14px;margin-top:10px;font-size:16px;line-height:1.9}
+  .panel .body p{margin:6px 0}
+  .panel .body mark{background:var(--hl)}
+  .rubric{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .rubric span{background:#eef4fb;color:var(--navy);border-radius:6px;padding:3px 10px;font-size:15px}
+  .note{text-align:center;color:var(--muted);font-size:13px;padding:12px 16px}
+  footer{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#fff;
+         border-top:1px solid var(--line);display:flex;gap:10px;
+         padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+  footer button{flex:1;min-height:54px;border-radius:10px;font-size:17px;cursor:pointer}
+  footer .prev{border:1px solid var(--navy);background:#fff;color:var(--navy)}
+  footer .next{border:1px solid var(--navy);background:var(--navy);color:#fff}
+  footer button:disabled{opacity:.4}
+
+  /* 生词积累 */
+  .vocab-toggle{width:100%;min-height:48px;border:1px solid var(--navy);background:#fff;
+       color:var(--navy);border-radius:9px;font-size:1em;cursor:pointer;margin-bottom:12px}
+  .vocab{background:#f7fafd;border:1px solid var(--line);border-radius:9px;
+       padding:14px 16px;margin-bottom:14px}
+  .vhead{display:flex;justify-content:space-between;align-items:center;gap:10px;
+       flex-wrap:wrap;font-size:.95em;color:var(--navy)}
+  .vhead label{font-size:.85em;color:var(--muted);display:flex;align-items:center;gap:5px}
+  .vocab h4{margin:14px 0 8px;font-size:1em;color:var(--navy)}
+  .vrow{padding:8px 0;border-bottom:1px dashed var(--line);font-size:.95em;line-height:1.7}
+  .vrow label{cursor:pointer}
+  .vrow b{font-size:1.15em;color:var(--ink)}
+  .vpos{color:var(--muted);font-size:.85em;margin:0 6px}
+  .vctx{color:var(--muted);font-size:.85em;font-style:italic;margin-top:2px}
+  .vtip{color:var(--muted);font-size:.8em;margin:12px 0 0}
+
+
+  /* 本篇生词与分级徽标 */
+  .lv{display:inline-block;font-size:.72em;line-height:1.6;padding:0 8px;border-radius:10px;
+      margin:0 4px;vertical-align:middle;font-weight:600;white-space:nowrap}
+  .lv-mid{background:#e7f4ea;color:#1f7a3d;border:1px solid #bfe3cb}
+  .lv-high{background:#eaf1fd;color:#2456a6;border:1px solid #c7d8f5}
+  .qvocab{background:#fffdf5;border:1px solid #f0e2b8;border-radius:9px;
+      padding:12px 16px;margin:14px 0}
+  .qvocab .qvh{display:flex;justify-content:space-between;align-items:center;
+      gap:10px;flex-wrap:wrap;margin-bottom:4px}
+  .qvocab .qvh strong{color:var(--navy);font-size:1em}
+  .qv-right{display:flex;align-items:center;gap:10px}
+  .qvmeta,.vlevel-note{color:var(--muted);font-size:.84em}
+  .vlevel-note{margin:0 0 8px;line-height:1.7}
+  .qv-toggle{border:1px solid var(--line);background:#fff;color:var(--navy);
+      border-radius:6px;font-size:.82em;padding:3px 10px;cursor:pointer}
+  .qvocab .vrow:last-child{border-bottom:none}
+  #vocabLevel{border:1px solid var(--line);border-radius:6px;padding:3px 6px;
+      font-size:.85em;color:var(--navy);background:#fff}
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="htop"><h1 id="examTitle"></h1><span class="pg" id="progressText"></span><button id="fontBtn" class="fs" type="button" aria-label="字号放大">A+</button></div>
+  <div class="bar"><i id="progressBar"></i></div>
+</header>
+
+<main>
+  <section class="card" id="audioBox" hidden>
+    <div class="ab-head"><strong>听力音频</strong><span id="audioLabel"></span></div>
+    <audio id="audioPlayer" preload="metadata"></audio>
+    <div class="ab-row">
+      <button class="play" id="playBtn">▶ 播放</button>
+      <button id="backBtn">« 10s</button>
+      <button id="fwdBtn">10s »</button>
+      <select id="rateSel" aria-label="播放速度">
+        <option value="0.75">0.75×</option>
+        <option value="1" selected>1×</option>
+        <option value="1.25">1.25×</option>
+        <option value="1.5">1.5×</option>
+      </select>
+    </div>
+    <input type="range" id="seekBar" min="0" max="1000" value="0" aria-label="播放进度">
+    <div class="ab-time"><span id="curTime">00:00</span><span id="totTime">--:--</span></div>
+    <div class="ab-segs" id="segList"></div>
+    <div class="ab-note" id="audioNote"></div>
+      <div id="audioFileWrap" hidden style="margin-top:10px;font-size:14px;color:#a52f2f;line-height:1.5">
+        音频未找到：请把「高一英语听力.m4a」与本网页放在同一文件夹；若是在预览面板里打开，可直接在此选择本地音频文件。
+        <input type="file" id="audioFile" accept="audio/*" style="display:block;margin-top:6px;font-size:14px;max-width:100%">
+      </div>
+  </section>
+
+  <section class="card">
+    <div class="qhead"><span class="qno" id="qNo"></span><span class="qtype" id="qType"></span></div>
+    <div class="stem" id="stem"></div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback" hidden></div>
+    <div class="selfcheck" id="selfBox" hidden>
+      <span>自评：</span><button data-self="ok">会了</button><button data-self="again">再看解析</button>
+    </div>
+    <div class="answerbox" id="answerBox" hidden></div>
+    <div class="answerbox" id="answerToggleWrap" style="background:none;border:none;padding:0;margin-top:10px" hidden>
+      <button class="toggle" id="answerBtn" style="width:100%;min-height:48px;border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:9px;font-size:16px">显示答案</button>
+    </div>
+        <div class="panel" id="analysisPanel" hidden>
+      <button class="toggle" id="analysisBtn">展开文字解析</button>
+      <div class="body" id="analysisBox" hidden></div>
+    </div>
+    <div class="qvocab" id="qVocabBox" hidden>
+      <div class="qvh"><strong id="qVocabTitle">本篇生词</strong>
+        <span class="qv-right"><span class="qvmeta" id="qVocabMeta"></span>
+        <button class="qv-toggle" id="qVocabToggle" type="button">收起</button></span></div>
+      <p class="vlevel-note">按当前题所在篇目呈现 · <span class="lv lv-mid">中考</span> 基础词 /
+        <span class="lv lv-high">高一</span> 高频词。勾选「需复习」与下方汇总本同步。</p>
+      <div id="qVocabList"></div>
+    </div>
+    <button class="vocab-toggle" id="vocabBtn" type="button" hidden>生词本</button>
+    <div class="vocab" id="vocabBox" hidden>
+      <div class="vhead"><strong>全部生词汇总 · 按板块</strong>
+        <span class="qv-right"><label><input type="checkbox" id="vocabOnlyReview"> 只看「需复习」</label>
+        <select id="vocabLevel"><option value="">全部级别</option><option value="中考">只看中考词</option><option value="高一">只看高一词</option></select></span></div>
+      <div id="vocabList"></div>
+      <p class="vtip">勾选「需复习」只保存在本机浏览器，不上传。先看「展开文字解析」理清思路，再认本篇生词。</p>
+    </div>
+    <div class="panel" id="passagePanel" hidden>
+      <button class="toggle" id="passageBtn">查看原文 / 听力原文</button>
+      <div class="body" id="passageBox" hidden></div>
+    </div>
+    <div class="panel" id="writingPanel" hidden>
+      <button class="toggle" id="writingBtn">查看范文 / 评分</button>
+      <div class="body" id="writingBox" hidden></div>
+    </div>
+  </section>
+  <div class="note" id="footerNote"></div>
+</main>
+
+<footer>
+  <button class="prev" id="prevBtn">← 上一题</button>
+  <button class="next" id="nextBtn">下一题 →</button>
+</footer>
+
+<script>
+/* ============================================================
+   ① 只改这里：EXAM 数据（与课堂讲评版保持一致）
+   ============================================================ */
+/* BEGIN EXAM */
+const EXAM = {
+  meta: {
+    title: "八上 U3 单元检测 · 刷题", grade: "八年级上", subject: "English",
+    note: "示例数据，请替换为真实试卷；解析需教师复核。"
+  },
+  audio: {
+    src: "", type: "audio/mp4", label: "", duration: 0,
+    segments: [], note: "示例模板：把压缩后的听力音频转成 base64 dataURL 填入 src 即可离线播放。"
+  },
+  sections: [
+    { id: "s1", name: "听力第一节" }, { id: "s2", name: "阅读理解" }, { id: "s3", name: "书面表达" }
+  ],
+  passages: [
+    {
+      id: "p1", title: "阅读理解 A（示例）", kind: "reading",
+      sentences: [
+        "Last Saturday, our class visited a small library in the town centre.",
+        "The librarian, Mr Green, asked us to help put the books in order before the readers came.",
+        "At first Tom thought the job was boring, but he soon found an old map inside a history book.",
+        "Mr Green told him that the map was more than one hundred years old.",
+        "By the end of the morning, everyone agreed that a quiet library could be full of surprises."
+      ]
+    }
+  ],
+  images: { /* "img1": "data:image/png;base64,...." */ },
+  math: { /* 理科公式：生成期用 scripts/tex2mathml.mjs 预渲染的 MathML，正文用 {{math:f1}} 引用
+             "f1": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\">…</math>" */ },
+  questions: [
+    {
+      id: "q1", no: "1", section: "s1", type: "single",
+      stem: "— I'm sorry I broke your cup.<br>— ______. It was an old one anyway.",
+      options: ["A. Never mind", "B. You're welcome", "C. That's right", "D. Good idea"],
+      answer: "A", passageId: "", evidence: [], evidenceText: [], audioAt: null,
+      analysis: {
+        location: "定位：上句 I'm sorry 表示道歉，答语需回应道歉。",
+        reasoning: "思路：Never mind 用于回应道歉，意为「没关系」。",
+        distractors: "干扰项：You're welcome 回应感谢；That's right 表示赞同；Good idea 回应建议。"
+      },
+      sample: "", rubric: []
+    },
+    {
+      id: "q2", no: "2", section: "s2", type: "single",
+      stem: "What did Mr Green ask the students to do at the library?",
+      options: ["A. Read history books", "B. Draw a map of the town", "C. Put the books in order", "D. Clean the reading room"],
+      answer: "C", passageId: "p1", evidence: [1], evidenceText: ["asked us to help put the books in order"], audioAt: null,
+      analysis: {
+        location: "定位：原文第 2 句 \"...asked us to help put the books in order...\"",
+        reasoning: "思路：定位句直接给出 asked us to help put the books in order，同义替换为选项 C。",
+        distractors: "干扰项：A 把后文 history book 偷换成任务；B 把 old map 说成「画地图」；D 原文未提及。"
+      },
+      sample: "", rubric: []
+    },
+    {
+      id: "q3", no: "3", section: "s2", type: "blank",
+      stem: "用所给单词的正确形式填空（示例）：He ______ (go) to school by bike.",
+      options: [], answer: "goes", passageId: "", evidence: [], evidenceText: [], audioAt: null,
+      analysis: {
+        location: "定位：括号内给出动词 go，主语 He 为第三人称单数。",
+        reasoning: "思路：一般现在时，主谓一致，填 goes。",
+        distractors: "干扰项：go / going / went 均与主语或时态不符。"
+      },
+      sample: "", rubric: []
+    },
+    {
+      id: "q4", no: "4", section: "s3", type: "writing",
+      stem: "假如你是李华，请写一篇 80 词左右的短文，介绍一次让你意外的经历。",
+      options: [], answer: "", passageId: "", evidence: [], evidenceText: [], audioAt: null,
+      analysis: {
+        location: "定位：写作题，审题重点为「一次经历 + 意外 + 感受」。",
+        reasoning: "思路：按「起因—经过—转折—感受」成文，时态以一般过去时为主。",
+        distractors: "干扰项：常见失分点为漏写感受、时态混用、要点堆砌。"
+      },
+      sample: "Last Saturday, I thought the library would be boring. <mark>However</mark>, an old map inside a history book <mark>caught my eye</mark>. <mark>To my surprise</mark>, a quiet morning turned into a small adventure.",
+      rubric: ["内容 5 分", "语言 5 分", "结构 5 分", "书写 5 分"]
+    }
+  ]
+};
+/* END EXAM */
+
+/* ============================================================
+   ② 以下为渲染与播放逻辑：换卷不必修改
+   ============================================================ */
+const $ = function(id){ return document.getElementById(id); };
+const TYPE_LABEL = {single:"单项选择", multiple:"多项选择", truefalse:"判断题", blank:"填空", writing:"书面表达", other:"其他"};
+const state = { idx:0, picked:{}, self:{}, showAnswer:false,
+                open:{ analysis:false, passage:false, writing:false } };
+const QS = EXAM.questions || [];
+const AUDIO = EXAM.audio || {};
+const player = $("audioPlayer");
+
+function letterOf(opt, i){
+  var m = /^\s*([A-Z])[\.、\)）]/.exec(opt || "");
+  return m ? m[1] : String.fromCharCode(65 + i);
+}
+function answersOf(q){
+  if(!q.answer && q.answer !== 0) return [];
+  return Array.isArray(q.answer) ? q.answer : [String(q.answer)];
+}
+function sectionOf(id){
+  var ss = EXAM.sections || [];
+  for(var i=0;i<ss.length;i++){ if(ss[i].id === id) return ss[i].name; }
+  return "其他";
+}
+function findPassage(id){
+  var ps = EXAM.passages || [];
+  for(var i=0;i<ps.length;i++){ if(ps[i].id === id) return ps[i]; }
+  return null;
+}
+function esc(s){ return String(s == null ? "" : s); }
+/* {{math:id}} 占位替换：把生成期预渲染好的 MathML（EXAM.math）嵌入正文。
+   必须在 esc() 之后调用：先转义防注入，再插入可信的 MathML 数据。 */
+function applyMath(s){
+  var t = String(s == null ? "" : s);
+  if(!EXAM.math || t.indexOf("{{math:") < 0) return t;
+  return t.replace(/\{\{math:([A-Za-z0-9_\-]+)\}\}/g, function(_, id){
+    return EXAM.math[id] || '<span class="tex-fallback">[公式 ' + id + ' 未渲染，请检查 EXAM.math]</span>';
+  });
+}
+function fmtTime(s){
+  if(!isFinite(s) || s < 0) s = 0;
+  var m = Math.floor(s/60), r = Math.floor(s%60);
+  return (m<10?"0":"")+m+":"+(r<10?"0":"")+r;
+}
+
+function render(){
+  if(!QS.length){ $("stem").textContent = "EXAM.questions 为空，请填入试卷数据。"; return; }
+  var q = QS[state.idx];
+  var ans = answersOf(q);
+  var isWriting = q.type === "writing";
+  var noOptions = !(q.options && q.options.length);
+
+  $("examTitle").textContent = EXAM.meta && EXAM.meta.title ? EXAM.meta.title : "试卷刷题";
+  $("footerNote").textContent = EXAM.meta && EXAM.meta.note ? EXAM.meta.note : "";
+  $("progressText").textContent = "第 " + (state.idx + 1) + " / " + QS.length + " 题";
+  $("progressBar").style.width = ((state.idx + 1) / QS.length * 100) + "%";
+  $("qNo").textContent = "第 " + esc(q.no || (state.idx + 1)) + " 题";
+  $("qType").textContent = sectionOf(q.section) + " · " + (TYPE_LABEL[q.type] || "其他");
+  $("stem").innerHTML = applyMath(q.stem || "");
+  renderQVocab(q);
+
+  var picked = state.picked[q.id];
+  var html = "";
+  (q.options || []).forEach(function(opt, i){
+    var L = letterOf(opt, i);
+    var cls = "opt";
+    if(picked === L && ans.length){ cls += ans.indexOf(L) >= 0 ? " correct" : " wrong"; }
+    html += '<button class="'+cls+'" data-letter="'+L+'">'+applyMath(opt)+'</button>';
+  });
+  $("options").innerHTML = html;
+  $("options").hidden = !html;
+
+  var fb = $("feedback");
+  if(!picked){ fb.hidden = true; }
+  else{
+    fb.hidden = false;
+    if(!ans.length){ fb.className = "feedback plain"; fb.textContent = "原卷未提供答案，请听课堂讲评。"; }
+    else if(ans.indexOf(picked) >= 0){ fb.className = "feedback ok"; fb.textContent = "回答正确 ✔  正确答案 " + esc(ans.join("、")); }
+    else{ fb.className = "feedback no"; fb.textContent = "再想想 ✘  你选了 " + picked + "，可展开解析看思路。"; }
+  }
+
+  $("selfBox").hidden = !(noOptions && !isWriting && ans.length);
+  if(!$("selfBox").hidden){
+    $("selfBox").querySelectorAll("[data-self]").forEach(function(b){
+      b.className = state.self[q.id] === b.getAttribute("data-self") ? "on" : "";
+    });
+  }
+  $("answerToggleWrap").hidden = !(noOptions && !isWriting && ans.length);
+  $("answerBtn").textContent = state.showAnswer ? "隐藏答案" : "显示答案";
+  $("answerBox").hidden = !state.showAnswer || isWriting || !noOptions;
+  if(ans.length) $("answerBox").innerHTML = "正确答案：" + applyMath(esc(ans.join("、")));
+
+  var a = q.analysis || {};
+  $("analysisPanel").hidden = !(a.location || a.reasoning || a.distractors);
+  $("analysisBtn").textContent = state.open.analysis ? "收起文字解析" : "展开文字解析";
+  $("analysisBox").hidden = !state.open.analysis;
+  $("analysisBox").innerHTML = "<p>" + applyMath(esc(a.location || "（定位待补）")) + "</p>"
+    + "<p>" + applyMath(esc(a.reasoning || "（思路待补）")) + "</p>"
+    + "<p>" + applyMath(esc(a.distractors || "（干扰项分析待补）")) + "</p>";
+
+  var p = q.passageId ? findPassage(q.passageId) : null;
+  $("passagePanel").hidden = !p;
+  $("passageBtn").textContent = p && p.kind === "listening"
+    ? (state.open.passage ? "收起听力原文" : "查看听力原文")
+    : (state.open.passage ? "收起原文" : "查看原文");
+  $("passageBox").hidden = !state.open.passage;
+  if(p){
+    var shtml = "";
+    (p.sentences || []).forEach(function(s){ shtml += "<span>"+applyMath(esc(s))+" </span>"; });
+    $("passageBox").innerHTML = "<strong>" + esc(p.title || "原文") + "</strong><div style='margin-top:8px'>" + shtml + "</div>";
+  }
+
+  $("writingPanel").hidden = !isWriting;
+  $("writingBtn").textContent = state.open.writing ? "收起范文 / 评分" : "查看范文 / 评分";
+  $("writingBox").hidden = !state.open.writing;
+  if(isWriting){
+    var rub = (q.rubric || []).map(function(r){ return "<span>" + esc(r) + "</span>"; }).join("");
+    $("writingBox").innerHTML = "<div>" + applyMath(q.sample || "（范文待补）") + "</div>"
+      + "<div class='rubric'>" + (rub || "<span>评分标准待补</span>") + "</div>";
+  }
+
+  $("prevBtn").disabled = state.idx === 0;
+  $("nextBtn").disabled = state.idx === QS.length - 1;
+
+  document.querySelectorAll("[data-img]").forEach(function(img){
+    var key = img.getAttribute("data-img");
+    if(EXAM.images && EXAM.images[key]) img.src = EXAM.images[key];
+    else img.alt = "[原卷此处缺图，待补：" + key + "]";
+  });
+}
+
+/* ---------- 音频播放器 ---------- */
+function initAudio(){
+  if(!AUDIO.src){ $("audioBox").hidden = true; return; }
+  $("audioBox").hidden = false;
+  player.src = AUDIO.src;
+  $("audioLabel").textContent = AUDIO.label || "";
+  $("audioNote").textContent = AUDIO.note || "";
+  var html = "";
+  (AUDIO.segments || []).forEach(function(s, i){
+    html += '<button data-seek="'+Number(s.at||0)+'">'+esc(s.label || ("片段 "+(i+1)))+'</button>';
+  });
+  $("segList").innerHTML = html;
+  if(AUDIO.duration) $("totTime").textContent = fmtTime(AUDIO.duration);
+}
+function togglePlay(){ if(!player.src) return; if(player.paused) player.play(); else player.pause(); }
+function seekTo(s){
+  if(!player.src) return;
+  try{ player.currentTime = Math.max(0, Math.min(s, AUDIO.duration || player.duration || s)); }catch(e){}
+  updateSeek();
+}
+function updateSeek(){
+  var d = AUDIO.duration || player.duration || 0, t = player.currentTime || 0;
+  $("curTime").textContent = fmtTime(t);
+  if(d) $("totTime").textContent = fmtTime(d);
+  $("seekBar").value = d ? Math.round(t/d*1000) : 0;
+  $("playBtn").textContent = player.paused ? "▶ 播放" : "❚❚ 暂停";
+}
+initAudio();
+if(player){
+  player.addEventListener("loadedmetadata", updateSeek);
+  player.addEventListener("timeupdate", updateSeek);
+  player.addEventListener("play", updateSeek);
+  player.addEventListener("pause", updateSeek);
+  player.addEventListener("error", function(){ $("audioFileWrap").hidden = false; });
+}
+$("audioFile").addEventListener("change", function(e){
+  var f = e.target.files && e.target.files[0];
+  if(!f) return;
+  player.src = URL.createObjectURL(f);
+  player.load();
+  $("audioFileWrap").hidden = true;
+  $("audioLabel").textContent = f.name;
+});
+$("playBtn").addEventListener("click", togglePlay);
+$("backBtn").addEventListener("click", function(){ seekTo((player.currentTime||0) - 10); });
+$("fwdBtn").addEventListener("click", function(){ seekTo((player.currentTime||0) + 10); });
+$("rateSel").addEventListener("change", function(e){ player.playbackRate = parseFloat(e.target.value); });
+$("seekBar").addEventListener("input", function(e){
+  var d = AUDIO.duration || player.duration || 0;
+  if(d) seekTo(parseInt(e.target.value,10)/1000*d);
+});
+$("segList").addEventListener("click", function(e){
+  var b = e.target.closest("[data-seek]");
+  if(b) seekTo(parseFloat(b.getAttribute("data-seek")));
+});
+
+/* ---------- 交互 ---------- */
+function go(delta){
+  var n = state.idx + delta;
+  if(n < 0 || n >= QS.length) return;
+  state.idx = n;
+  state.open = { analysis:false, passage:false, writing:false };
+  state.showAnswer = false;
+  var at = QS[n].audioAt;
+  if(typeof at === "number" && AUDIO.src) seekTo(at);
+  render();
+  window.scrollTo(0, 0);
+}
+$("prevBtn").addEventListener("click", function(){ go(-1); });
+$("nextBtn").addEventListener("click", function(){ go(1); });
+$("analysisBtn").addEventListener("click", function(){ state.open.analysis = !state.open.analysis; render(); });
+$("passageBtn").addEventListener("click", function(){ state.open.passage = !state.open.passage; render(); });
+$("writingBtn").addEventListener("click", function(){ state.open.writing = !state.open.writing; render(); });
+$("answerBtn").addEventListener("click", function(){ state.showAnswer = !state.showAnswer; render(); });
+$("options").addEventListener("click", function(e){
+  var b = e.target.closest("[data-letter]");
+  if(!b) return;
+  state.picked[QS[state.idx].id] = b.getAttribute("data-letter");
+  render();
+});
+$("selfBox").addEventListener("click", function(e){
+  var b = e.target.closest("[data-self]");
+  if(!b) return;
+  state.self[QS[state.idx].id] = b.getAttribute("data-self");
+  if(b.getAttribute("data-self") === "again") state.open.analysis = true;
+  render();
+});
+
+/* ---------- 字号放大器：进度右侧 A+，1×→1.25×→1.5×→2×→3×，到顶再点还原 ---------- */
+var FONT_STEPS = [1, 1.25, 1.5, 2, 3], fontIdx = 0;
+try{
+  var si = FONT_STEPS.indexOf(parseFloat(localStorage.getItem("examFontScale")));
+  if(si >= 0) fontIdx = si;
+}catch(e){}
+function applyFontScale(){
+  var s = FONT_STEPS[fontIdx], m = document.querySelector("main");
+  if(m) m.style.zoom = s;   /* 只缩放题目内容区，顶部进度与底部按钮不动 */
+  var btn = $("fontBtn");
+  if(btn){
+    btn.textContent = s >= 3 ? "A+ ↺" : "A+";
+    btn.title = "字号 " + s + "×（点击逐步放大，3× 后点击还原 1×）";
+  }
+  try{ localStorage.setItem("examFontScale", String(s)); }catch(e){}
+}
+$("fontBtn").addEventListener("click", function(){
+  fontIdx = fontIdx >= FONT_STEPS.length - 1 ? 0 : fontIdx + 1;
+  applyFontScale();
+});
+applyFontScale();
+
+/* ---------- 生词积累：本篇随题 + 全部分级汇总 ---------- */
+function vocabReview(){
+  try{ return JSON.parse(localStorage.getItem("examVocabReview") || "{}") || {}; }catch(e){ return {}; }
+}
+function vocabSave(r){
+  try{ localStorage.setItem("examVocabReview", JSON.stringify(r)); }catch(e){}
+}
+function vocabKey(scope, w){ return scope + "|" + w; }
+function lvTag(level){
+  if(!level) return "";
+  return '<span class="lv lv-' + (level === "中考" ? "mid" : "high") + '">' + esc(level) + '</span>';
+}
+function vocabRow(g, w, rev, only, levelFilter){
+  var key = vocabKey(g.scope, w.w);
+  if(only && !rev[key]) return "";
+  if(levelFilter && w.level !== levelFilter) return "";
+  return '<div class="vrow"><label><input type="checkbox" data-vk="'+esc(key)+'"'
+       + (rev[key] ? " checked" : "") + '> <b>' + esc(w.w) + '</b></label>'
+       + lvTag(w.level)
+       + '<span class="vpos">' + esc(w.pos || "") + '</span> '
+       + '<span class="vcn">' + esc(w.cn || "") + '</span>'
+       + '<div class="vctx">' + esc(w.ctx || "") + '</div></div>';
+}
+function vocabGroupsFor(q){
+  var scope = q && q.vocabScope;
+  if(!scope) return [];
+  return (EXAM.vocabulary || []).filter(function(g){ return g.scope === scope; });
+}
+var qVocabOpen = false;
+function renderQVocab(q){
+  var box = $("qVocabBox"); if(!box) return;
+  if(!vocabEnabled()){ box.hidden = true; return; }
+  var gs = vocabGroupsFor(q), rev = vocabReview();
+  if(!gs.length){ box.hidden = true; return; }
+  box.hidden = false;
+  var rows = "", mid = 0, high = 0;
+  gs.forEach(function(g){
+    (g.words || []).forEach(function(w){
+      rows += vocabRow(g, w, rev, false, "");
+      if(w.level === "高一") high++; else mid++;
+    });
+  });
+  $("qVocabTitle").textContent = "本篇生词 · " + gs[0].scope;
+  $("qVocabMeta").textContent = "共 " + (mid+high) + " 词（中考 " + mid + " · 高一 " + high + "）";
+  $("qVocabList").innerHTML = rows || "<p>本篇暂无生词。</p>";
+  $("qVocabList").hidden = !qVocabOpen;
+  if($("qVocabToggle")) $("qVocabToggle").textContent = qVocabOpen ? "收起" : "展开";
+}
+function vocabTotal(){
+  return (EXAM.vocabulary || []).reduce(function(s,g){ return s + (g.words || []).length; }, 0);
+}
+/* 生词模块仅英语学科显示（v1.7）：按钮在 HTML 中默认 hidden；
+   只有 meta.subject 明确为英语（english / 英语）且 vocabulary 非空时才解除隐藏。
+   非英语学科、未标注学科、或学科名同时含其他学科词时一律不显示。 */
+function vocabEnabled(){
+  var sub = String((EXAM.meta && EXAM.meta.subject) || "").toLowerCase().trim();
+  if(!sub) return false;
+  var isEnglish = sub.indexOf("english") >= 0 || sub.indexOf("英语") >= 0;
+  var otherSubject = /数学|物理|化学|生物|语文|历史|地理|政治|道德与法治|科学|math|physics|chemistry|biology|chinese|history|geography|politics|science/.test(sub);
+  return isEnglish && !otherSubject && vocabTotal() > 0;
+}
+function renderVocab(){
+  if(!vocabEnabled()){
+    $("vocabBtn").hidden = true; $("vocabBox").hidden = true; $("vocabList").innerHTML = "";
+    return;
+  }
+  $("vocabBtn").hidden = false;
+  var groups = EXAM.vocabulary || [], rev = vocabReview();
+  var only = !!($("vocabOnlyReview") && $("vocabOnlyReview").checked);
+  var lf = $("vocabLevel") ? $("vocabLevel").value : "";
+  var html = "";
+  groups.forEach(function(g){
+    var rows = "";
+    (g.words || []).forEach(function(w){ rows += vocabRow(g, w, rev, only, lf); });
+    if(rows) html += '<h4>' + esc(g.scope) + '</h4>' + rows;
+  });
+  $("vocabList").innerHTML = html || "<p>暂无生词，或筛选下没有词条。</p>";
+  $("vocabBtn").textContent = "全部生词汇总（" + vocabTotal() + " 词）";
+}
+function refreshVocabViews(){
+  renderVocab();
+  if(typeof QS !== "undefined" && QS.length) renderQVocab(QS[state.idx]);
+}
+$("vocabBtn").addEventListener("click", function(){
+  $("vocabBox").hidden = !$("vocabBox").hidden;
+  renderVocab();
+});
+$("vocabOnlyReview").addEventListener("change", renderVocab);
+if($("vocabLevel")) $("vocabLevel").addEventListener("change", renderVocab);
+if($("qVocabToggle")) $("qVocabToggle").addEventListener("click", function(){
+  qVocabOpen = !qVocabOpen;
+  renderQVocab(QS[state.idx]);
+});
+/* 统一委托：本篇区与汇总区的「需复习」勾选状态互相同步 */
+document.addEventListener("change", function(e){
+  var box = e.target && e.target.closest ? e.target.closest("[data-vk]") : null;
+  if(!box) return;
+  var rev = vocabReview(), key = box.getAttribute("data-vk");
+  if(box.checked) rev[key] = 1; else delete rev[key];
+  vocabSave(rev);
+  refreshVocabViews();
+});
+renderVocab();
+render();
+updateSeek();
+</script>
+</body>
+</html>

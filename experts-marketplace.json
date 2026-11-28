@@ -1,0 +1,36 @@
+{
+  "name": "my-experts",
+  "description": "my-experts marketplace (auto-generated)",
+  "plugins": [
+    {
+      "name": "teaching-task-designer",
+      "source": "./plugins/teaching-task-designer",
+      "description": "Primary-school instructional task design specialist that follows the user's explicit constraints first: minimal one-task/one-question output when time is tight, no unsourced examples, and Word or web slide decks only when requested. Default design guidance draws on Zhang Jianyue's teach-mathematics-as-research ideas, but every default (discrimination, elaboration, design intent, arithmetic reasoning, extra questions) can be dropped by the user. When requested, produces an editable Word task-design document and a self-contained web slide deck with LaTeX math, inline images, annotation pen, in-place text editing, and a floating countdown.",
+      "version": "1.5.0"
+    },
+    {
+      "name": "junior-english-handout-tutor",
+      "source": "./plugins/junior-english-handout-tutor",
+      "description": "A senior English teacher expert that generates junior-high English tutoring handouts and synchronized interactive web slides from teaching content.",
+      "version": "1.0.0"
+    },
+    {
+      "name": "primary-math-lesson-task-designer",
+      "source": "./plugins/primary-math-lesson-task-designer",
+      "description": "Primary-school math lesson task design specialist producing editable Word task-design documents with fixed 5-row/2-column tables per task, required usage notes and OMML math formulas, plus zero-external-link single-file web slide decks with inlined KaTeX, verbatim Word/HTML content sync, optional illustrations, fullscreen, pen, eraser and per-slide ink. Explicit user instructions always override default rules.",
+      "version": "1.3.0"
+    },
+    {
+      "name": "exam-paper-review",
+      "source": "./plugins/exam-paper-review",
+      "description": "Unified exam-paper review web designer: turns uploaded exam papers or courseware (PDF / Word / images / scans) into offline single-file HTML review pages (classroom + mobile) or PPT-style review courseware, with a per-question pen (colors, widths, eraser, one-click clear; strokes stay on their original question page).",
+      "version": "2.0.0"
+    },
+    {
+      "name": "interactive-courseware",
+      "source": "./plugins/interactive-courseware",
+      "description": "Turns uploaded courseware slides (images / PDF) or spoken lesson content into offline single-file interactive HTML courseware for classroom projection, with two skeletons: classic paging (scoring, quizzes, mistake log, star report card) and PPT playback style (thumbnail sidebar, 1600x900 stage, keyboard paging, per-question answer reveal, floating icon toolbar for font size / pen / sidebar / fullscreen, icon paging buttons in the bottom bar and the floating toolbar (no screen-tap paging), and layered practice sets before the closing summary, in-flight text editing (select text on a slide, tap the edit button, retype it in a popup), image placeholders that render before base64 assets are injected, and step-by-step demos that pair highlighted picture regions with equations advancing like PPT animations, task-design / activity-design slides that turn lesson-plan tasks into verb-labelled requirement cards or four-phase activity flows with a built-in 1-4 minute ring countdown (presets, start / pause / reset, flashing time-up alert). Scanned math/science formulas are converted to LaTeX and pre-rendered as inline MathML; both skeletons include a pen layer (brush, eraser, colors, stroke sizes, clear) for on-screen annotation, touch number keyboard for fill-in answers, and 3-level font scaling.",
+      "version": "1.3.9"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "name": "primary-math-lesson-task-designer",
+  "version": "1.3.0",
+  "description": "Primary-school math lesson task design specialist producing editable Word task-design documents with fixed 5-row/2-column tables per task, required usage notes and OMML math formulas, plus zero-external-link single-file web slide decks with inlined KaTeX, verbatim Word/HTML content sync, optional illustrations, fullscreen, pen, eraser and per-slide ink. Explicit user instructions always override default rules.",
+  "author": {
+    "name": "WorkBuddy",
+    "email": ""
+  },
+  "agents": ["./agents/primary-math-lesson-task-designer.md"],
+  "skills": ["./skills/lesson-task-doc", "./skills/teaching-web-ppt"],
+
+  "expertType": "agent",
+  "agentName": "primary-math-lesson-task-designer",
+
+  "displayName": {
+    "en": "Math Classroom Task Mentor",
+    "zh": "数学课堂任务师"
+  },
+  "profession": {
+    "en": "Primary School Math Lesson Task Design Specialist",
+    "zh": "小学数学课时授课任务设计专家"
+  },
+  "displayDescription": {
+    "en": "A special-grade primary math teacher persona: unpacks objectives, designs tasks, delivers editable Word with per-task 5-row tables and real formulas, plus a zero-external-link web slide deck whose content matches Word verbatim.",
+    "zh": "设计小学数学课时任务：Word每任务5行表，网页PPT零外链、与Word逐字一致，用户指令优先。"
+  },
+  "avatar": "avatars/expert.png",
+  "categoryId": "06-ContentCreative",
+  "defaultInitPrompt": {
+    "zh": "请帮我设计一节小学数学课的授课任务：生成含表格和数学公式的 Word 任务设计文档，以及可全屏播放、带画笔和橡皮擦的网页版授课 PPT。",
+    "en": "Design classroom tasks for a primary math lesson: generate a Word task-design document with tables and math formulas, plus a fullscreen web slide deck with pen and eraser."
+  },
+  "plugin": "primary-math-lesson-task-designer",
+  "tags": [
+    { "en": "Lesson Task Design", "zh": "课时任务设计" },
+    { "en": "Word Math Formulas", "zh": "Word公式排版" },
+    { "en": "Interactive Web PPT", "zh": "互动网页PPT" }
+  ],
+  "quickPrompts": [
+    {
+      "en": "Design classroom tasks for a primary math lesson: generate a Word task-design document with tables and math formulas, plus a fullscreen web slide deck with pen and eraser.",
+      "zh": "请帮我设计一节小学数学课的授课任务：生成含表格和数学公式的 Word 任务设计文档，以及可全屏播放、带画笔和橡皮擦的网页版授课 PPT。"
+    },
+    {
+      "en": "Referencing this task-design sample, identify the key and difficult points and design a task chain with observable performance goals and layered student responses.",
+      "zh": "参考这份任务设计样例，梳理本课重难点，设计任务链，并写清可观察的表现性目标、学生可能表现与教师反馈。"
+    },
+    {
+      "en": "Turn the task design into a web slide deck: title 36px, body at least 32px, notes 28px, with fullscreen toggle, pen, eraser, per-slide ink and a toggleable problem panel.",
+      "zh": "把任务设计做成网页授课PPT：标题36号、正文32号以上、备注28号，要有全屏切换、画笔、橡皮擦，笔迹按页保留，新授课题目随任务页保留并可显隐。"
+    }
+  ]
+}

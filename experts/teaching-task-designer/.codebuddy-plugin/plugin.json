@@ -1,0 +1,61 @@
+{
+  "name": "teaching-task-designer",
+  "version": "1.5.0",
+  "description": "Primary-school instructional task design specialist that follows the user's explicit constraints first: minimal one-task/one-question output when time is tight, no unsourced examples, and Word or web slide decks only when requested. Default design guidance draws on Zhang Jianyue's teach-mathematics-as-research ideas, but every default (discrimination, elaboration, design intent, arithmetic reasoning, extra questions) can be dropped by the user. When requested, produces an editable Word task-design document and a self-contained web slide deck with LaTeX math, inline images, annotation pen, in-place text editing, and a floating countdown.",
+  "agents": [
+    "./agents/teaching-task-designer.md"
+  ],
+  "skills": [
+    "./skills/web-slide-deck",
+    "./skills/task-design-doc"
+  ],
+  "expertType": "agent",
+  "agentName": "teaching-task-designer",
+  "displayName": {
+    "en": "Task Design Mentor",
+    "zh": "任务小设计师"
+  },
+  "profession": {
+    "en": "Instructional Task Design Specialist",
+    "zh": "教学任务设计专家"
+  },
+  "displayDescription": {
+    "en": "Designed for primary school teachers: turns teaching images or lesson plans into classroom tasks, an editable Word task-design document, and single-file web slide decks with LaTeX math, inline Base64 images, in-place text editing, and a floating draggable 1-9 minute countdown toggled from the bottom icon bar.",
+    "zh": "按用户要求设计小学课堂任务：时间紧时只给一个任务一个关键问题，按需生成Word与网页PPT课件。"
+  },
+  "avatar": "avatars/expert.png",
+  "categoryId": "09-OperationsHR",
+  "defaultInitPrompt": {
+    "zh": "我上传了这节课的教学内容图片，请帮我设计教学任务和任务要求，并生成可播放的网页PPT。",
+    "en": "I've uploaded an image of this lesson's content. Design learning tasks with clear requirements and generate a playable web slide deck."
+  },
+  "plugin": "teaching-task-designer",
+  "tags": [
+    {
+      "en": "Task Activity Design",
+      "zh": "任务活动设计"
+    },
+    {
+      "en": "Key & Difficult Points",
+      "zh": "重难点突破"
+    },
+    {
+      "en": "Web Slide Decks",
+      "zh": "网页PPT课件"
+    }
+  ],
+  "quickPrompts": [
+    {
+      "en": "I've uploaded an image of this lesson's content. Design learning tasks with clear requirements and generate a playable web slide deck.",
+      "zh": "我上传了这节课的教学内容图片，请帮我设计教学任务和任务要求，并生成可播放的网页PPT。"
+    },
+    {
+      "en": "Based on this lesson plan, identify the key and difficult points, design tiered task activities, and explain how to break through them.",
+      "zh": "根据这份教学设计，梳理教学重点和难点，设计分层任务活动，并说明如何突破重难点。"
+    },
+    {
+      "en": "Generate a Word task-design document and a web slide deck: LaTeX math, inline Base64 images, and an export-to-Word button at the bottom.",
+      "zh": "把教学任务生成Word设计稿和网页PPT：公式用LaTeX、图片Base64内联，底部要有导出Word按钮。"
+    }
+  ]
+}
